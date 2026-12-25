@@ -60,11 +60,27 @@ vfox exec lua@5.4.7 -- luarocks --version
 Pin a project's Lua version with `vfox use -p lua@5.4.7`. vfox records the version in
 `.vfox.toml` and creates a stable `.vfox/sdks/lua` path for the project.
 
-`vfox link --detect lua` adopts a PUC-Rio Lua that is already installed. LuaJIT is ignored. A Homebrew Lua is linked from its `opt/lua` keg, so the rest of Homebrew stays off `PATH`. When Homebrew or Linuxbrew's `lua` is earlier in `PATH`, vfox explains that you can run `brew unlink lua` or adopt that install.
+`vfox link --detect lua` finds installed PUC-Rio Lua interpreters and asks
+before linking them. It skips LuaJIT and vfox-managed installations. For
+Homebrew it prefers a matching keg such as `opt/lua` or `opt/lua@5.4` so
+activating Lua does not put every Homebrew executable on `PATH`. If a Homebrew
+or Linuxbrew Lua shadows the selected version, vfox suggests how to resolve it.
 
-`vfox include-path lua` and `vfox lib-path lua` report the `include` and `lib` directories of an installed version when `include/lua.h` or a Lua library file is present.
+`vfox include-path lua` prints the directory containing `lua.h`, including
+layouts such as `include/lua` and `include/lua5.4`. `vfox lib-path lua` prints
+the library directory. Each command needs the corresponding development files.
+Use the full installed name to query a version without activating it first.
 
-A `.lua-version` file, as written by asdf-lua and luaenv, selects the project version. The first non-comment line may be `5.4.7`, `5.4`, `v5.4.7`, or `lua-5.4.7`.
+```shell
+vfox include-path lua@5.4.7
+vfox lib-path lua@5.4.7
+```
+
+A `.lua-version` file, as written by asdf-lua and luaenv, selects the project
+version. The first non-comment line may be `5.4.7`, `5.4`, `v5.4.7`, or
+`lua-5.4.7`. For a prefix like `5.4`, use
+`vfox config legacyVersionFile.strategy latest_installed` to resolve it to the
+newest installed match before querying paths.
 
 On Windows, you can opt into prebuilt LuaBinaries packages instead of the default MSYS2 source build:
 
