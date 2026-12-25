@@ -19,17 +19,12 @@ permissions:
 
 jobs:
   e2e_tests:
-    # GitHub cancels a macOS job that sits in the runner queue. One shared
-    # group holds those jobs here until a macOS runner is free. Other OS jobs
-    # keep their own groups and still run together.
-    concurrency:
-      group: ${{ matrix.os == 'macos-latest' && 'vfox-lua-macos' || format('vfox-lua-e2e-{0}-{1}', matrix.os, matrix.lua_version) }}
-      cancel-in-progress: false
     strategy:
-      fail-fast: false
       matrix:
         # ref: https://github.com/actions/runner-images
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macOS runs in macos_tests. Several macOS jobs at once are cancelled
+        # while they wait for a runner.
+        os: [ubuntu-latest, windows-latest]
         lua_version: [5.5.0, 5.4.7, 5.3.6]
     runs-on: ${{ matrix.os }}
     steps:
@@ -46,11 +41,6 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install libreadline-dev -y
-
-      - name: install readline lib (MacOS)
-        if: runner.os == 'MacOS'
-        run: |
-          brew install readline
 
       - name: Install and run the requested Lua version (Unix)
         if: runner.os != 'Windows'
@@ -137,13 +127,9 @@ jobs:
           }
 
   mise_luarocks_tests:
-    concurrency:
-      group: ${{ matrix.os == 'macos-latest' && 'vfox-lua-macos' || format('vfox-lua-mise-{0}', matrix.lua_version) }}
-      cancel-in-progress: false
     strategy:
-      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
         lua_version: [5.4.7]
     runs-on: ${{ matrix.os }}
     steps:
@@ -153,11 +139,6 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install libreadline-dev -y
-
-      - name: install readline lib (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          brew install readline
 
       - name: install Lua with default LuaRocks integration via mise
         env:
@@ -191,13 +172,9 @@ jobs:
           mise exec -- busted --verbose spec/e2e
 
   luarocks_optout_tests:
-    concurrency:
-      group: ${{ matrix.os == 'macos-latest' && 'vfox-lua-macos' || format('vfox-lua-optout-{0}-{1}', matrix.os, matrix.opt_out_value) }}
-      cancel-in-progress: false
     strategy:
-      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
         opt_out_value: ["0", "false"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -209,11 +186,6 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install libreadline-dev -y
-
-      - name: install readline lib (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          brew install readline
 
       - name: install Lua with LuaRocks opt-out
         env:
@@ -239,6 +211,77 @@ jobs:
             exit 1
           fi
           echo "OK: LuaRocks was correctly skipped"
+
+  macos_tests:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-vfox
+
+      - name: install readline lib (macOS)
+        run: brew install readline
+
+      - name: Run offline plugin hook tests
+        run: vfox plugin test .
+
+      - name: Skip LuaRocks when asked
+        run: |
+          set -euo pipefail
+          for VFOX_LUA_LUAROCKS in 0 false; do
+            export VFOX_LUA_LUAROCKS
+            vfox install lua@5.4.7
+            vfox exec lua@5.4.7 -- lua -v | grep -F "5.4.7"
+            if vfox exec lua@5.4.7 -- sh -c 'command -v luarocks' >/dev/null 2>&1; then
+              echo "FAIL: luarocks should NOT be on PATH when VFOX_LUA_LUAROCKS=$VFOX_LUA_LUAROCKS"
+              exit 1
+            fi
+            LUA_PACKAGE=$(vfox info lua@5.4.7)
+            if [ -d "$LUA_PACKAGE/lua-5.4.7/luarocks" ]; then
+              echo "FAIL: LuaRocks directory exists when VFOX_LUA_LUAROCKS=$VFOX_LUA_LUAROCKS"
+              exit 1
+            fi
+            vfox uninstall lua@5.4.7
+          done
+
+      - name: Install each Lua version and run its E2E checks
+        run: |
+          set -euo pipefail
+          for LUA_VERSION in 5.5.0 5.4.7 5.3.6; do
+            vfox install "lua@$LUA_VERSION"
+            vfox exec "lua@$LUA_VERSION" -- lua -v | grep -F "$LUA_VERSION"
+            vfox exec "lua@$LUA_VERSION" -- luarocks install busted
+            vfox exec "lua@$LUA_VERSION" -- busted --verbose spec/e2e
+            if [ "$LUA_VERSION" = "5.4.7" ]; then
+              vfox exec "lua@$LUA_VERSION" -- luarocks --version
+              vfox exec "lua@$LUA_VERSION" -- luarocks install luacheck
+              vfox exec "lua@$LUA_VERSION" -- luarocks list | grep luacheck
+              eval "$(vfox activate bash)"
+              vfox use -p "lua@$LUA_VERSION"
+              vfox exec lua -- lua -v | grep -F "$LUA_VERSION"
+            fi
+            LUA_PACKAGE=$(vfox info "lua@$LUA_VERSION")
+            LUA_PREFIX="$LUA_PACKAGE/lua-$LUA_VERSION"
+            cc -dynamiclib -o /dev/null -Wl,-force_load,"$LUA_PREFIX/lib/liblua.a" -lm
+          done
+
+      - name: install Lua with default LuaRocks integration via mise
+        env:
+          LUA_VERSION: 5.4.7
+          PLUGIN_REF: ${{ github.head_ref || github.sha }}
+        run: |
+          set -euo pipefail
+          curl https://mise.run | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          PLUGIN_NAME="vfox-$(echo '${{ github.repository }}' | tr '/' '-')"
+          mise plugins install --force "$PLUGIN_NAME" "https://github.com/${{ github.repository }}.git#${PLUGIN_REF}"
+          mise use -g "vfox:${{ github.repository }}@$LUA_VERSION"
+          mise exec -- lua -v | grep "$LUA_VERSION"
+          mise exec -- luarocks --version
+          mise exec -- luarocks install luacheck
+          mise exec -- luarocks list | grep luacheck
+          mise exec -- luarocks install busted
+          mise exec -- busted --verbose spec/e2e
 
   windows_luabinaries_tests:
     strategy:
