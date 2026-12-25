@@ -146,16 +146,26 @@ local function source_of(dir, os_type, getenv)
 end
 
 -- Homebrew's prefix is `/opt/homebrew`, and EnvKeys appends `/bin`. Linking
--- that prefix would put every Homebrew binary on PATH. The lua keg is the SDK.
-local function sdk_root(dir, exists, windows)
+-- that prefix would put every Homebrew binary on PATH. Use an opt keg only
+-- when its lua reports the same version as the binary that was probed:
+-- `opt/lua` can be 5.5 while `bin/lua` comes from `lua@5.4`.
+local function sdk_root(dir, exists, probe, version, windows)
     local parent = string.match(dir, "^(.*)[/\\]bin$")
     if parent == nil or parent == "" then
         return dir
     end
     local binary_name = windows and "lua.exe" or "lua"
-    local keg = join(join(parent, "opt"), "lua")
-    if exists(join(join(keg, "bin"), binary_name)) then
-        return keg
+    local names = { "lua" }
+    local short = string.match(version or "", "^(%d+%.%d+)")
+    if short ~= nil then
+        table.insert(names, "lua@" .. short)
+    end
+    for _, name in ipairs(names) do
+        local keg = join(join(parent, "opt"), name)
+        local binary = join(join(keg, "bin"), binary_name)
+        if exists(binary) and probe(binary) == version then
+            return keg
+        end
     end
     return parent
 end
@@ -225,7 +235,7 @@ function detect.find_all(options)
                 local version = probe(binary)
                 if version ~= nil then
                     local name = version .. "-" .. source_of(dir, os_type, getenv)
-                    local root = sdk_root(dir, exists, windows)
+                    local root = sdk_root(dir, exists, probe, version, windows)
                     local root_key = normalize(root, windows)
                     if not seen_names[name] and not seen_roots[root_key] then
                         seen_names[name] = true

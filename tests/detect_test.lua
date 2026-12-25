@@ -51,6 +51,7 @@ local options = fake({
     ["/home/me/.vfox/sdks/lua-tools/bin/lua"] = "5.4.5",
     ["/opt/lua/bin/lua"] = "5.1.5",
     ["/opt/homebrew/bin/lua"] = "5.4.8",
+    ["/opt/homebrew/opt/lua/bin/lua"] = "5.4.8",
 })
 options.os = "linux"
 options.getenv = function(name)
@@ -126,6 +127,41 @@ options.getenv = function(name)
     return windows_env[name]
 end
 assert(#detect.find_all(options) == 0, "vfox link --detect skips a Windows install that vfox already manages")
+
+-- The prefix bin can point at lua@5.4 while opt/lua is a newer default formula.
+options = fake({
+    ["/opt/homebrew/bin/lua"] = true,
+    ["/opt/homebrew/opt/lua/bin/lua"] = true,
+    ["/opt/homebrew/opt/lua@5.4/bin/lua"] = true,
+}, {
+    ["/opt/homebrew/bin/lua"] = "5.4.7",
+    ["/opt/homebrew/opt/lua/bin/lua"] = "5.5.0",
+    ["/opt/homebrew/opt/lua@5.4/bin/lua"] = "5.4.7",
+})
+options.os = "linux"
+options.getenv = function(name)
+    return name == "PATH" and "/opt/homebrew/bin" or nil
+end
+found = detect.find_all(options)
+listed = names(found)
+assert(listed == "5.4.7-brew /opt/homebrew/opt/lua@5.4",
+    "vfox link --detect links the Homebrew keg whose Lua matches the probed 5.4.7, got " .. listed)
+
+options = fake({
+    ["/opt/homebrew/bin/lua"] = true,
+    ["/opt/homebrew/opt/lua/bin/lua"] = true,
+}, {
+    ["/opt/homebrew/bin/lua"] = "5.4.7",
+    ["/opt/homebrew/opt/lua/bin/lua"] = "5.5.0",
+})
+options.os = "linux"
+options.getenv = function(name)
+    return name == "PATH" and "/opt/homebrew/bin" or nil
+end
+found = detect.find_all(options)
+listed = names(found)
+assert(listed == "5.4.7-brew /opt/homebrew",
+    "vfox link --detect keeps the Homebrew prefix when opt/lua is a different version, got " .. listed)
 
 local detected = plugin:Detect({})
 assert(type(detected) == "table", "the Detect hook returns a list when the host probe is disabled")
