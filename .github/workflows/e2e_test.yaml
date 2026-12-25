@@ -79,6 +79,7 @@ jobs:
         env:
           LUA_VERSION: ${{ matrix.lua_version }}
         run: |
+          bash spec/e2e/project_paths.sh
           eval "$(vfox activate bash)"
           vfox use -p "lua@$LUA_VERSION"
           vfox exec lua -- lua -v | grep -F "$LUA_VERSION"
@@ -257,6 +258,7 @@ jobs:
               vfox exec "lua@$LUA_VERSION" -- luarocks --version
               vfox exec "lua@$LUA_VERSION" -- luarocks install luacheck
               vfox exec "lua@$LUA_VERSION" -- luarocks list | grep luacheck
+              bash spec/e2e/project_paths.sh
               eval "$(vfox activate bash)"
               vfox use -p "lua@$LUA_VERSION"
               vfox exec lua -- lua -v | grep -F "$LUA_VERSION"
