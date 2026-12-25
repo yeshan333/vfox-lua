@@ -248,6 +248,7 @@ jobs:
         run: |
           set -euo pipefail
           for LUA_VERSION in 5.5.0 5.4.7 5.3.6; do
+            export LUA_VERSION
             vfox install "lua@$LUA_VERSION"
             vfox exec "lua@$LUA_VERSION" -- lua -v | grep -F "$LUA_VERSION"
             vfox exec "lua@$LUA_VERSION" -- luarocks install busted
