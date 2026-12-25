@@ -30,6 +30,11 @@ jobs:
 
       - uses: ./.github/actions/setup-vfox
 
+      - name: Run offline plugin hook tests
+        if: matrix.lua_version == '5.4.7'
+        shell: bash
+        run: vfox plugin test .
+
       - name: install readline lib (Linux)
         if: runner.os == 'Linux'
         run: |

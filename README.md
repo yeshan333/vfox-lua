@@ -17,6 +17,8 @@ Lua [vfox](https://github.com/version-fox) plugin. Use the vfox to manage multip
 ## Requirements
 
 - vfox 1.0.12 or newer (mise remains supported through the compatibility path)
+- `vfox link --detect` and the Homebrew or Linuxbrew PATH hint need vfox 1.1.0 or newer
+- `vfox include-path` and `vfox lib-path` need vfox 1.1.1 or newer
 
 - macOS / Linux
   - GNU Make
@@ -57,6 +59,12 @@ vfox exec lua@5.4.7 -- luarocks --version
 
 Pin a project's Lua version with `vfox use -p lua@5.4.7`. vfox records the version in
 `.vfox.toml` and creates a stable `.vfox/sdks/lua` path for the project.
+
+`vfox link --detect lua` adopts a PUC-Rio Lua that is already installed. LuaJIT is ignored. A Homebrew Lua is linked from its `opt/lua` keg, so the rest of Homebrew stays off `PATH`. When Homebrew or Linuxbrew's `lua` is earlier in `PATH`, vfox explains that you can run `brew unlink lua` or adopt that install.
+
+`vfox include-path lua` and `vfox lib-path lua` report the `include` and `lib` directories of an installed version when `include/lua.h` or a Lua library file is present.
+
+A `.lua-version` file, as written by asdf-lua and luaenv, selects the project version. The first non-comment line may be `5.4.7`, `5.4`, `v5.4.7`, or `lua-5.4.7`.
 
 On Windows, you can opt into prebuilt LuaBinaries packages instead of the default MSYS2 source build:
 

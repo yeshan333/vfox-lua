@@ -28,6 +28,13 @@ since those installations do not include LuaRocks.
 Use a disposable runner or VM when reproducing the installation steps from
 `.github/workflows/e2e_test.yaml`.
 
+## Offline hook tests
+
+`vfox plugin test .` runs the Lua assertions in `tests/`. It uses the plugin
+loader and does not install Lua. The E2E workflow runs it for Lua 5.4.7 on
+Linux, macOS and Windows. The command comes from current vfox; an older vfox
+binary cannot run these files.
+
 The `files` helper uses native `fs.copy`/`fs.remove` on vfox and keeps a fallback for
 mise, which does not yet provide `fs`. mise's Lua 5.1 async functions cannot yield
 through `pcall`, so its HTTP `try_get`/`try_download_file` APIs return errors directly.
