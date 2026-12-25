@@ -19,7 +19,14 @@ permissions:
 
 jobs:
   e2e_tests:
+    # GitHub cancels a macOS job that sits in the runner queue. One shared
+    # group holds those jobs here until a macOS runner is free. Other OS jobs
+    # keep their own groups and still run together.
+    concurrency:
+      group: ${{ matrix.os == 'macos-latest' && 'vfox-lua-macos' || format('vfox-lua-e2e-{0}-{1}', matrix.os, matrix.lua_version) }}
+      cancel-in-progress: false
     strategy:
+      fail-fast: false
       matrix:
         # ref: https://github.com/actions/runner-images
         os: [ubuntu-latest, macos-latest, windows-latest]
@@ -130,7 +137,11 @@ jobs:
           }
 
   mise_luarocks_tests:
+    concurrency:
+      group: ${{ matrix.os == 'macos-latest' && 'vfox-lua-macos' || format('vfox-lua-mise-{0}', matrix.lua_version) }}
+      cancel-in-progress: false
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
         lua_version: [5.4.7]
@@ -180,7 +191,11 @@ jobs:
           mise exec -- busted --verbose spec/e2e
 
   luarocks_optout_tests:
+    concurrency:
+      group: ${{ matrix.os == 'macos-latest' && 'vfox-lua-macos' || format('vfox-lua-optout-{0}-{1}', matrix.os, matrix.opt_out_value) }}
+      cancel-in-progress: false
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
         opt_out_value: ["0", "false"]
