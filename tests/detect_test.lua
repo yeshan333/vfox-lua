@@ -128,6 +128,54 @@ options.getenv = function(name)
 end
 assert(#detect.find_all(options) == 0, "vfox link --detect skips a Windows install that vfox already manages")
 
+-- `vfox use -p` puts the project's current selection on PATH. Adopting that
+-- directory would keep the advertised version while the link moves.
+local project_env = {
+    HOME = "/home/me",
+    VFOX_HOME = "/opt/vfox",
+    PATH = "/work/app/.vfox/sdks/lua/bin"
+        .. ":/work/legacy/.version-fox/sdks/lua/bin"
+        .. ":/home/me/.vfox/tmp/20261225-7/lua/bin"
+        .. ":/work/app/.vfox/sdks/lua-tools/bin"
+        .. ":/opt/vfox/cache/lua/v-5.4.7/lua-5.4.7/bin"
+        .. ":/usr/bin",
+}
+options = fake({
+    ["/work/app/.vfox/sdks/lua/bin/lua"] = true,
+    ["/work/legacy/.version-fox/sdks/lua/bin/lua"] = true,
+    ["/home/me/.vfox/tmp/20261225-7/lua/bin/lua"] = true,
+    ["/work/app/.vfox/sdks/lua-tools/bin/lua"] = true,
+    ["/opt/vfox/cache/lua/v-5.4.7/lua-5.4.7/bin/lua"] = true,
+    ["/usr/bin/lua"] = true,
+}, {
+    ["/work/app/.vfox/sdks/lua/bin/lua"] = "5.4.7",
+    ["/work/legacy/.version-fox/sdks/lua/bin/lua"] = "5.4.7",
+    ["/home/me/.vfox/tmp/20261225-7/lua/bin/lua"] = "5.4.7",
+    ["/work/app/.vfox/sdks/lua-tools/bin/lua"] = "5.4.5",
+    ["/usr/bin/lua"] = "5.4.7",
+})
+options.os = "linux"
+options.getenv = function(name)
+    return project_env[name]
+end
+found = detect.find_all(options)
+listed = names(found)
+assert(
+    listed == "5.4.5-path /work/app/.vfox/sdks/lua-tools; 5.4.7-system /usr",
+    "vfox link --detect skips project and session Lua links and keeps another SDK, got " .. listed
+)
+
+local project_dir = "D:\\repo\\.vfox\\sdks\\lua\\bin"
+options = fake({ [project_dir .. "\\lua.exe"] = true }, { [project_dir .. "\\lua.exe"] = "5.4.7" })
+options.os = "windows"
+options.getenv = function(name)
+    if name == "PATH" then
+        return project_dir
+    end
+    return windows_env[name]
+end
+assert(#detect.find_all(options) == 0, "vfox link --detect skips a Windows project selection at " .. project_dir)
+
 -- The prefix bin can point at lua@5.4 while opt/lua is a newer default formula.
 options = fake({
     ["/opt/homebrew/bin/lua"] = true,

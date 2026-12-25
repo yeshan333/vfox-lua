@@ -74,11 +74,40 @@ local function starts_with_dir(path, root)
     return string.sub(path, 1, #root + 1) == root .. "/"
 end
 
+-- Project and session selections live outside VFOX_HOME:
+-- `<project>/.vfox/sdks/lua` and `~/.vfox/tmp/<session>/lua`.
+-- `sdks/lua-tools` is a different SDK and stays eligible.
+local function is_selection_link(normalized)
+    local parts = {}
+    for part in string.gmatch(normalized, "[^/]+") do
+        table.insert(parts, part)
+    end
+    for i, part in ipairs(parts) do
+        if part == ".vfox" or part == ".version-fox" then
+            local next_part = parts[i + 1]
+            if (next_part == "sdks" or next_part == "cache") and parts[i + 2] == "lua" then
+                return true
+            end
+            if next_part == "tmp" then
+                for j = i + 2, #parts do
+                    if parts[j] == "lua" then
+                        return true
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
 local function is_managed(dir, os_type, getenv)
     local windows = os_type == "windows"
     local separator = windows and "\\" or "/"
     local normalized = normalize(dir, windows)
     if string.match(normalized, "([^/]+)$") == "shims" then
+        return true
+    end
+    if is_selection_link(normalized) then
         return true
     end
     local vfox_home = getenv("VFOX_HOME")
