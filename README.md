@@ -17,6 +17,8 @@ Lua [vfox](https://github.com/version-fox) plugin. Use the vfox to manage multip
 ## Requirements
 
 - vfox 1.0.12 or newer (mise remains supported through the compatibility path)
+- `vfox link --detect` and the Homebrew or Linuxbrew PATH hint need vfox 1.1.0 or newer
+- `vfox include-path` and `vfox lib-path` need vfox 1.1.1 or newer
 
 - macOS / Linux
   - GNU Make
@@ -57,6 +59,28 @@ vfox exec lua@5.4.7 -- luarocks --version
 
 Pin a project's Lua version with `vfox use -p lua@5.4.7`. vfox records the version in
 `.vfox.toml` and creates a stable `.vfox/sdks/lua` path for the project.
+
+`vfox link --detect lua` finds installed PUC-Rio Lua interpreters and asks
+before linking them. It skips LuaJIT and vfox-managed installations. For
+Homebrew it prefers a matching keg such as `opt/lua` or `opt/lua@5.4` so
+activating Lua does not put every Homebrew executable on `PATH`. If a Homebrew
+or Linuxbrew Lua shadows the selected version, vfox suggests how to resolve it.
+
+`vfox include-path lua` prints the directory containing `lua.h`, including
+layouts such as `include/lua` and `include/lua5.4`. `vfox lib-path lua` prints
+the library directory. Each command needs the corresponding development files.
+Use the full installed name to query a version without activating it first.
+
+```shell
+vfox include-path lua@5.4.7
+vfox lib-path lua@5.4.7
+```
+
+A `.lua-version` file, as written by asdf-lua and luaenv, selects the project
+version. The first non-comment line may be `5.4.7`, `5.4`, `v5.4.7`, or
+`lua-5.4.7`. For a prefix like `5.4`, use
+`vfox config legacyVersionFile.strategy latest_installed` to resolve it to the
+newest installed match before querying paths.
 
 On Windows, you can opt into prebuilt LuaBinaries packages instead of the default MSYS2 source build:
 

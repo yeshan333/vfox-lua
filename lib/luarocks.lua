@@ -7,10 +7,42 @@ local Utils = require("utils")
 local luarocks = {}
 -- Keep the fallback compatible with every Lua version in the E2E matrix.
 local fallback_version = "3.13.0"
+local default_api = "https://api.github.com"
+local default_web = "https://github.com"
+
+local function trim_slash(url)
+    return (string.gsub(url, "/+$", ""))
+end
+
+-- Read inside the call. Older vfox builds omit these fields, and a value
+-- captured at require time would miss a mirror configured later.
+function luarocks.github_roots()
+    local api, web = default_api, default_web
+    local runtime = rawget(_G, "RUNTIME")
+    if type(runtime) == "table" then
+        if type(runtime.githubApiBaseUrl) == "string" and runtime.githubApiBaseUrl ~= "" then
+            api = trim_slash(runtime.githubApiBaseUrl)
+        end
+        if type(runtime.githubBaseUrl) == "string" and runtime.githubBaseUrl ~= "" then
+            web = trim_slash(runtime.githubBaseUrl)
+        end
+    end
+    return api, web
+end
+
+function luarocks.release_url()
+    local api = luarocks.github_roots()
+    return api .. "/repos/luarocks/luarocks/releases/latest"
+end
+
+function luarocks.archive_url(version)
+    local _, web = luarocks.github_roots()
+    return web .. "/luarocks/luarocks/archive/refs/tags/v" .. version .. ".tar.gz"
+end
 
 local function release_version()
     local resp, err = (http.try_get or http.get)({
-        url = "https://api.github.com/repos/luarocks/luarocks/releases/latest",
+        url = luarocks.release_url(),
     })
     if err == nil and resp and resp.status_code == 200 then
         local decoded, data = pcall(json.decode, resp.body)
@@ -40,7 +72,7 @@ function luarocks.install(path)
     local extract_started, bootstrap_started = false, false
     local quote = Files.shell_quote
     local request = {
-        url = "https://github.com/luarocks/luarocks/archive/refs/tags/v" .. version .. ".tar.gz",
+        url = luarocks.archive_url(version),
     }
     local download_err
     if http.try_download_file then

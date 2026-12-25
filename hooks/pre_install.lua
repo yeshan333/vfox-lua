@@ -11,9 +11,11 @@ function PLUGIN:PreInstall(ctx)
     if RUNTIME.osType == "windows" and Utils.use_windows_luabinaries() then
         local pkg_meta = Utils.get_windows_luabinaries_package(lua_version)
         if pkg_meta == nil then
-            error("LuaBinaries does not provide a Windows binary for version " ..
+            -- A printed refusal returns no package. error() would show a Lua traceback.
+            print("LuaBinaries does not provide a Windows binary for version " ..
                 lua_version .. ". Disable VFOX_LUA_WINDOWS_LUABINARIES or choose one of: " ..
                 Utils.get_windows_luabinaries_versions_text() .. ".")
+            return nil
         end
 
         print("lua download url: " .. pkg_meta.url)
@@ -30,10 +32,12 @@ function PLUGIN:PreInstall(ctx)
 
     local v, checksum = Utils.get_version_info(lua_version)
     if not v then
-        error("Version " .. lua_version .. " not found in https://www.lua.org/ftp/.")
+        print("Version " .. lua_version .. " not found in https://www.lua.org/ftp/.")
+        return nil
     end
     if not Utils.check_readline_installed() then
-        error("readline library not found. Install libreadline-dev/readline-devel (Linux) or brew install readline (macOS).")
+        print("readline library not found. Install libreadline-dev/readline-devel (Linux) or brew install readline (macOS).")
+        return nil
     end
     local download_url = "https://www.lua.org/ftp/lua-" .. lua_version .. ".tar.gz"
     print("lua download url: " .. download_url)

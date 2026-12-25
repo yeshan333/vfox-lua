@@ -62,6 +62,8 @@
   "faq3_answer": "Linux, macOS and Windows are supported. Lua 5.0 and earlier are not supported on Linux; prebuilt Windows packages support only the versions listed above.",
   "faq4_question": "How do I update the plugin?",
   "faq4_answer": "Run vfox update lua. Plugins added with the installation command on this site read updates from the manifest published in this repository.",
+  "faq5_question": "Can vfox use the Lua already on this machine?",
+  "faq5_answer": "Yes. On vfox 1.1.0 or newer, run vfox link --detect lua to adopt a PUC-Rio Lua that is already installed. On vfox 1.1.1 or newer, vfox include-path lua and vfox lib-path lua report the headers and library of an installed version. A project can also pin a version in .lua-version.",
   "closing_title": "Your next run starts here.",
   "closing_text": "Find the source, report an issue or explore the releases on GitHub.",
   "closing_cta": "Explore the GitHub repository",

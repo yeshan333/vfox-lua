@@ -62,6 +62,8 @@
   "faq3_answer": "支持 Linux、macOS 和 Windows。Linux 上不支持 Lua 5.0 及更早的版本；Windows 预编译包仅支持上方列出的版本。",
   "faq4_question": "如何更新插件？",
   "faq4_answer": "运行 vfox update lua。通过此站提供的安装命令添加插件后，更新会读取本仓库发布的 manifest。",
+  "faq5_question": "vfox 能直接用本机已经装好的 Lua 吗？",
+  "faq5_answer": "可以。vfox 1.1.0 及以上运行 vfox link --detect lua，把本机已有的 PUC-Rio Lua 纳入管理。vfox 1.1.1 及以上可以用 vfox include-path lua 和 vfox lib-path lua 查看已安装版本的头文件和库目录。项目也可以在 .lua-version 里写出版本。",
   "closing_title": "下一次运行，从这里开始。",
   "closing_text": "源码、问题反馈和发行记录都在 GitHub。",
   "closing_cta": "查看 GitHub 仓库",
