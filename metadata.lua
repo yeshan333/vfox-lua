@@ -38,3 +38,21 @@ PLUGIN.manifestUrl = "https://github.com/yeshan333/vfox-lua/releases/download/ma
 PLUGIN.notes = {
     "",
 }
+
+-- asdf-lua and luaenv record the project version in this file.
+PLUGIN.legacyFilenames = {
+    ".lua-version",
+}
+
+-- Match is a case-insensitive substring of the shadowing executable path.
+-- "linuxbrew" does not contain "homebrew", so each prefix needs its own hint.
+PLUGIN.shadowHints = {
+    {
+        match = "homebrew",
+        message = "Homebrew's lua is earlier in PATH. Run `brew unlink lua`, or adopt that install with `vfox link --detect lua`.",
+    },
+    {
+        match = "linuxbrew",
+        message = "Linuxbrew's lua is earlier in PATH. Run `brew unlink lua`, or adopt that install with `vfox link --detect lua`.",
+    },
+}
