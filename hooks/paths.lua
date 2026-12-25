@@ -17,8 +17,14 @@ function PLUGIN:Paths(ctx)
         return nil
     end
     local paths = {}
-    if Files.exists(root .. "/include/lua.h") then
+    -- A shared prefix can have development headers for several Lua versions.
+    local series = string.match(ctx.version or "", "^(%d+%.%d+)")
+    if series and Files.exists(root .. "/include/lua" .. series .. "/lua.h") then
+        paths.include = root .. "/include/lua" .. series
+    elseif Files.exists(root .. "/include/lua.h") then
         paths.include = root .. "/include"
+    elseif Files.exists(root .. "/include/lua/lua.h") then
+        paths.include = root .. "/include/lua"
     end
     local lib = root .. "/lib"
     for _, name in ipairs(LIB_FILES) do

@@ -35,3 +35,16 @@ assert(paths.paths.lib == source .. "/lib",
 
 paths = plugin:Paths({ path = missing_headers, version = "5.4.7" })
 assert(paths == nil, "vfox include-path and lib-path return nothing when lua.h and the library are absent")
+
+local brew = slash(RUNTIME.pluginDirPath .. "/tests/fixtures/layouts/homebrew")
+paths = plugin:Paths({ path = brew, version = "5.5.0-brew" })
+assert(paths and paths.paths.include == brew .. "/include/lua",
+    "a linked Homebrew Lua exposes the directory containing lua.h")
+assert(paths.paths.lib == nil, "headers alone do not imply that a Lua library is installed")
+
+local versioned = slash(RUNTIME.pluginDirPath .. "/tests/fixtures/layouts/versioned")
+paths = plugin:Paths({ path = versioned, version = "5.4.7-system" })
+assert(paths and paths.paths.include == versioned .. "/include/lua5.4",
+    "a linked Lua finds development headers for its own major and minor version")
+assert(plugin:Paths({ path = versioned, version = "5.3.6-system" }) == nil,
+    "Lua 5.3 must not use Lua 5.4 headers from the same prefix")
