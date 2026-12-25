@@ -1,16 +1,25 @@
 local Files = require("files")
 
+local function runtime_path(installDir)
+    local bin = installDir .. "/bin"
+    local name = RUNTIME.osType == "windows" and "lua.exe" or "lua"
+    if Files.exists(bin .. "/" .. name) then
+        return bin
+    end
+    if Files.exists(installDir .. "/" .. name) then
+        return installDir
+    end
+    -- A source install that has not finished, and the plugin tests, still
+    -- expose bin so activation does not depend on a file existing yet.
+    return bin
+end
+
 function PLUGIN:EnvKeys(ctx)
     local installDir = string.gsub(ctx.path, "\\", "/")
     local shortVersion = string.match(ctx.sdkInfo.lua.version, "^(%d+%.%d+)")
     local envs = {
-        { key = "PATH", value = installDir .. "/bin" },
+        { key = "PATH", value = runtime_path(installDir) },
     }
-
-    -- Detect the installed layout: the LuaBinaries opt-in may no longer be set on activation.
-    if RUNTIME.osType == "windows" and Files.exists(installDir .. "/lua.exe") then
-        table.insert(envs, 1, { key = "PATH", value = installDir })
-    end
 
     local luarocksBin = installDir .. "/luarocks/bin"
     if not Files.exists(luarocksBin .. "/luarocks") then
