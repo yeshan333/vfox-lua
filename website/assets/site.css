@@ -115,6 +115,17 @@ h1 em { color: var(--ice); font-style: normal; }
 .tour-layout { display: grid; grid-template-columns: 1.53fr 1fr; gap: min(4vw, 55px); }
 .player { position: relative; background: var(--night); color: white; border-radius: 18px; box-shadow: 0 15px 40px #1d326124; }
 video { display: block; aspect-ratio: 16/9; width: 100%; height: auto; border-radius: inherit; }
+/* On narrow players, native controls push captions over the last terminal rows.
+   Check the enhanced chapter buttons too, since the static poster has controls. */
+.player { container-type: inline-size; }
+@container (max-width: 900px) {
+  .tour-layout:has(.chapters button) .player video[controls]:not(:fullscreen) {
+    --control-space: clamp(0px, 135px - 15cqw, 80px);
+    height: calc(56.25cqw + var(--control-space));
+    object-fit: contain;
+    object-position: center top;
+  }
+}
 .play { position: absolute; inset: 0; border: 0; background: none; display: flex; align-items: flex-end; padding: 6.6%; border-radius: inherit; }
 .play span { display: inline-flex; align-items: center; padding: 11px 20px; background: var(--paper); color: var(--night); min-height: 46px; gap: 10px; border-radius: 50px; font-size: 15px; font-weight: 600; transition: background .2s; }
 .play:hover span { background: var(--mint); }
