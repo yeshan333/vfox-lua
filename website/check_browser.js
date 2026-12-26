@@ -107,6 +107,11 @@ async function checkWebM(page, url) {
   unavailable.add("/assets/tour.mp4");
   await page.goto(url + "#tour");
   const language = await page.locator("html").getAttribute("lang");
+  const music = page.locator(".music");
+  assert.equal(await music.getAttribute("aria-pressed"), "false");
+  await music.press("Space");
+  assert(await page.locator("video").evaluate(video => !video.muted && video.paused));
+  assert.equal(await music.getAttribute("aria-pressed"), "true");
   const chapter = page.locator(".chapters li").nth(1);
   const start = Number(await chapter.getAttribute("data-start"));
   assert(start > 0);
@@ -118,6 +123,9 @@ async function checkWebM(page, url) {
   assert.match(await page.locator("video").evaluate(video => video.currentSrc), /tour\.webm$/);
   assert.equal(await page.locator(".playback-status").textContent(), "");
   await chapter.locator("button[aria-current=step]").waitFor();
+  assert(await page.locator("video").evaluate(video => !video.muted));
+  await page.locator("video").evaluate(video => { video.muted = true; });
+  await page.locator('.music[aria-pressed="false"]').waitFor();
   assert.equal(await page.locator(".transcript").evaluate(node => node.open), false);
 
   await page.locator(".switch-track").click();
@@ -141,6 +149,7 @@ async function checkUnavailable(page, url) {
   assert(text.length > 1);
   await page.locator(".play").click();
   await page.locator(".transcript[open] code").waitFor({ state: "visible", timeout: 8000 });
+  assert(await page.locator(".music").isHidden());
   const status = page.locator(".playback-status[role=status]");
   assert(await status.isVisible());
   assert.equal(await status.innerText(), await status.getAttribute("data-unavailable"));

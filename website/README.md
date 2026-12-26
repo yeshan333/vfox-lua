@@ -4,7 +4,7 @@
 
 ## Preview and check
 
-Run these commands from the repository root. Use Python 3.10+, Node.js 24 with npm, FFmpeg with libx264, libvpx-vp9 and `cues_to_front` support, and DejaVu Serif and DejaVu Sans Mono (Georgia and Menlo on macOS). On Ubuntu 24.04, install `ffmpeg` and `fonts-dejavu-core`. The local preview server supports byte ranges for seeking.
+Run these commands from the repository root. Use Python 3.10+, Node.js 24 with npm, ffprobe, FFmpeg with libx264, libvpx-vp9, AAC, libopus and `cues_to_front` support, and DejaVu Serif and DejaVu Sans Mono (Georgia and Menlo on macOS). On Ubuntu 24.04, install `ffmpeg` and `fonts-dejavu-core`. The local preview server supports byte ranges for seeking.
 
 ```sh
 npm ci --prefix website --ignore-scripts --no-audit --no-fund
@@ -35,7 +35,7 @@ Both native caption tracks, the timestamped text, the complete Bash example, dow
 
 ## Update the examples
 
-The 42-second silent video demonstrates a fresh project with Bash on macOS and vfox 1.1.1. The terminal output is abridged. To verify the example, follow the setup instructions, run the commands in the transcript in a new project and compare the two outputs.
+The 42-second video demonstrates a fresh project with Bash on macOS and vfox 1.1.1. The terminal output is abridged. To verify the example, follow the setup instructions, run the commands in the transcript in a new project and compare the two outputs.
 
 - Lua 5.4.7 prints `Lua 5.4` and `function` because it provides a global `warn`.
 - The explicit 5.3.6 invocation prints `Lua 5.3` and `nil`.
@@ -45,8 +45,16 @@ Edit both files in `locales/` to translate the page and its `cue_*` captions. Th
 
 ## Regenerate media
 
-Commit the sources and any npm dependency changes, including the lockfile. Pages renders `tour.mp4`, `tour.webm`, `tour.webp` and `moon.webp` under `website/assets/` before the tests. Git ignores these files. Rerun `node website/render-tour.js` after changing the timeline or artwork. Once the media exists, caption-only edits need just the Python build. The videos embed the SHA-256 of the timeline. Browsers without H.264 support can use VP9 WebM.
+Commit the sources and any npm dependency changes, including the lockfile. Pages renders `tour.mp4`, `tour.webm`, `tour.webp` and `moon.webp` under `website/assets/` before the tests. Git ignores these files. Rerun `node website/render-tour.js` after changing the timeline, music or artwork. Once the media exists, caption-only edits need just the Python build. The videos embed the SHA-256 digests of the timeline and score. Browsers without H.264 support can use VP9 WebM.
 
 At 568 × 320 and 844 × 390, open each language at `#tour`. Tap Play, then jump to 00:19 to check the project version. After each tap, check that the full picture, captions and seek bar fit without scrolling by hand.
 
 Check both languages on a phone-sized viewport and a desktop. Jump straight to 00:27 with the keyboard before pressing Play. Check the captions, switch languages and confirm the player stays paused near the same point. Test the full video and downloads, including a browser using WebM. Keep terminal output above the region reserved for native caption and playback controls.
+
+## Optional background music
+
+The Lua demo starts paused and muted. Toggle **Music** or **音乐** to hear the instrumental track. The switch follows the native volume controls. Both downloads include the music. The captions and transcript cover every step with the sound off.
+
+Edit the two-bar theme and chord voicings in `website/music.js`. The renderer fits the score to `tour.json`, cues the chapter changes and fades out before the last frame. Run `node website/render-tour.js` again after an edit. The local build needs no music service or audio download. Keep generated media out of Git.
+
+Before publishing, check that the music stays on across a chapter jump and that muting the player updates the switch. The tests check for stereo AAC in MP4, stereo Opus in WebM and audible music in every chapter.

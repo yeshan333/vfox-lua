@@ -3,6 +3,7 @@
 
 const { createCanvas } = require("@napi-rs/canvas");
 const { spawn } = require("node:child_process");
+const { music } = require("./music");
 const { once } = require("node:events");
 const { createHash } = require("node:crypto");
 const { readFileSync, renameSync, writeFileSync } = require("node:fs");
@@ -169,20 +170,24 @@ async function render() {
   // Give every chapter a keyframe. A short first group helps the player start
   // while the rest of the video is still downloading.
   const keyframes = [0, 1, ...steps.slice(1).map(step => step.at)];
+  const scoreHash = createHash("sha256").update(readFileSync(join(__dirname, "music.js"))).digest("hex");
+  const track = music(duration, steps);
   const shared = [
+    "-map", "0:v:0", "-map", "1:a:0",
     "-fflags", "+bitexact", "-pix_fmt", "yuv420p", "-g", String(5 * fps),
-    "-force_key_frames", keyframes.join(","), "-metadata", "comment=tour.json:" + marker
+    "-force_key_frames", keyframes.join(","), "-metadata", "comment=tour.json:" + marker + " music.js:" + scoreHash
   ];
   const encoder = spawn("ffmpeg", [
     "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pixel_format", "rgba",
-    "-video_size", "1280x720", "-framerate", String(fps), "-i", "-",
-    ...shared, "-c:v", "libx264", "-threads", "4", "-profile:v", "high", "-level:v", "3.1",
+    "-video_size", "1280x720", "-framerate", String(fps), "-i", "-", ...track.input,
+    ...shared, ...track.mp4, "-c:v", "libx264", "-threads", "4", "-profile:v", "high", "-level:v", "3.1",
     "-preset", "slow", "-crf", "19", "-movflags", "+faststart", temp("mp4"),
-    ...shared, "-c:v", "libvpx-vp9", "-crf", "31", "-b:v", "0", "-threads", "4", "-row-mt", "1",
+    ...shared, ...track.webm, "-c:v", "libvpx-vp9", "-crf", "31", "-b:v", "0", "-threads", "4", "-row-mt", "1",
     "-cpu-used", "2",
     // Let browsers seek to a chapter before the full WebM has downloaded.
     "-cues_to_front", "1", temp("webm")
   ], { stdio: ["pipe", "inherit", "inherit"] });
+  encoder.once("close", track.remove);
   const done = once(encoder, "close");
   for (let frame = 0; frame < duration * fps; frame++) {
     const t = frame / fps;
