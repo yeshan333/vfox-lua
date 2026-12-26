@@ -109,30 +109,35 @@ if ([...video.querySelectorAll("source")].some(source => video.canPlayType(sourc
   }
 }
 
+const copyStatus = document.getElementById("copy-status");
+let activeCopy;
 for (const button of document.querySelectorAll(".copy-button")) {
   const originalLabel = button.getAttribute("aria-label");
+  const code = button.closest(".command-block").querySelector("code");
   button.addEventListener("click", async () => {
-    const code = button.closest(".command-block").querySelector("code").textContent;
-    const status = document.getElementById("copy-status");
-    let message;
+    activeCopy?.reset();
+    const request = {
+      reset() {
+        clearTimeout(request.timer);
+        button.textContent = labels.copy;
+        button.setAttribute("aria-label", originalLabel);
+        copyStatus.textContent = "";
+        activeCopy = null;
+      }
+    };
+    activeCopy = request;
+    let copied = true;
     try {
-      await navigator.clipboard.writeText(code);
-      message = labels.copied;
+      await navigator.clipboard.writeText(code.textContent);
     } catch {
-      message = labels.copy_error;
-      const range = document.createRange();
-      range.selectNodeContents(button.closest(".command-block").querySelector("code"));
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
+      copied = false;
     }
+    // An older permission prompt can settle after another command was clicked.
+    if (request !== activeCopy) return;
+    if (!copied) window.getSelection()?.selectAllChildren(code);
     button.removeAttribute("aria-label");
-    status.textContent = button.textContent = message;
-    clearTimeout(button.resetLabel);
-    button.resetLabel = setTimeout(() => {
-      button.textContent = labels.copy;
-      button.setAttribute("aria-label", originalLabel);
-    }, 2200);
+    copyStatus.textContent = button.textContent = copied ? labels.copied : labels.copy_error;
+    request.timer = setTimeout(request.reset, 2200);
   });
 }
 
