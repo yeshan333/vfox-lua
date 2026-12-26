@@ -40,6 +40,10 @@ jobs:
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: python3 website/build.py --base-url "$SITE_URL"
+      - name: Check copy feedback and video fallback in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lua-pages" --ignore-scripts --no-save --no-package-lock playwright@1.62.0
+          NODE_PATH="$RUNNER_TEMP/lua-pages/node_modules" node website/check_browser.js
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
