@@ -202,6 +202,14 @@ details[open] summary span { transform: rotate(45deg); }
   .install-layout { grid-template-columns: minmax(320px,1fr) minmax(0,1.4fr); gap: 28px; }
 }
 @media (max-width: 880px) {
+  /* Keep the glow around the moon when the example moves below the text. */
+  .night::before {
+    background:
+      radial-gradient(ellipse at 88% 25%, #273b82 0%, #253b8e88 27%, transparent 56%),
+      linear-gradient(177deg, var(--night), #101e46 74%, #192757);
+  }
+  .night::after { opacity: .28; }
+  .ring { opacity: .32; }
   .shell { width: min(700px, calc(100% - 56px)); }
   .hero { grid-template-columns: 1fr; gap: 36px; padding: 44px 0 54px; }
   .hero-copy { z-index: auto; }
@@ -209,7 +217,7 @@ details[open] summary span { transform: rotate(45deg); }
   :lang(en) .hero-copy h1 { font-size: clamp(58px, 10.5vw, 76px); }
   .hero-description { max-width: 65%; }
   .hero-actions, .compat, h1, .hero-description { position: relative; z-index: 2; }
-  .orbit { width: 46%; right: -15%; top: -291px; }
+  .orbit { width: 40%; right: -12%; top: -304px; }
   .lab { padding-top: 0; }
   .terminal { padding-inline: 24px; }
   .term-head { padding-block: 16px; }
@@ -242,7 +250,7 @@ details[open] summary span { transform: rotate(45deg); }
   .watch small { font-size: 12px; }
   .compat { margin-top: 18px; font-size: 12px; }
   .lab { position: static; }
-  .orbit { right: -9%; width: min(40%, 165px); top: 36px; }
+  .orbit { right: -9%; width: min(35%, 152px); top: 18px; }
   .satellite::after { width: 12px; height: 12px; }
   .terminal { padding: 0 16px 15px; border-radius: 17px; }
   .term-head { padding: 15px 0; }
@@ -271,7 +279,7 @@ details[open] summary span { transform: rotate(45deg); }
   .github-link span { display: none; }
   .header-actions { gap: 9px; }
   .header-row nav { font-size: 12px; }
-  .orbit { width: 35%; }
+  .orbit { width: 33%; }
   .play { padding: 2.5% 5%; }
   .play span { min-height: 38px; font-size: 13px; }
   [data-result] p { min-height: 3.3em; }
