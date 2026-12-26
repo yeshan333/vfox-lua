@@ -4,9 +4,11 @@
 
 ## Preview and check
 
-From the repository root, use Python 3.10+ to generate the Chinese and English routes and their captions. The production build uses only the standard library. For a local preview, serve the output with an HTTP server that supports byte ranges so seeking works.
+Run these commands from the repository root. Use Python 3.10+, Node.js 24 with npm, FFmpeg with libx264, libvpx-vp9 and `cues_to_front` support, and DejaVu Serif and DejaVu Sans Mono (Georgia and Menlo on macOS). On Ubuntu 24.04, install `ffmpeg` and `fonts-dejavu-core`. The local preview server supports byte ranges for seeking.
 
 ```sh
+npm ci --prefix website --ignore-scripts --no-audit --no-fund
+node website/render-tour.js
 python3 -m unittest discover -s website
 python3 website/build.py
 npx --yes http-server@14.1.1 _site -a 127.0.0.1 -p 8080 -c-1
@@ -14,7 +16,7 @@ npx --yes http-server@14.1.1 _site -a 127.0.0.1 -p 8080 -c-1
 
 Open [Chinese](http://127.0.0.1:8080/) and [English](http://127.0.0.1:8080/en/). The version, minimum vfox version and Windows binary list come from the plugin. The Pages workflow builds both routes on PRs, deploys from main and refreshes after plugin releases.
 
-The Pages workflow also checks both built routes in Chrome. To run the same checks locally with Node.js 22+ and Google Chrome installed, build the site first and then run the following from the repository root.
+The Pages workflow also checks both built routes in Chrome. To run the same checks locally with Google Chrome installed, build the site first and then run the following from the repository root.
 
 ```sh
 npm install --prefix .tour-tools --ignore-scripts --no-save --no-package-lock playwright@1.62.0
@@ -43,15 +45,6 @@ Edit both files in `locales/` to translate the page and its `cue_*` captions. Th
 
 ## Regenerate media
 
-Changes to the commands, timing or artwork require a new render. Use Node.js 22+, FFmpeg with libx264 and libvpx-vp9, and Menlo/Georgia or the DejaVu equivalents.
-
-```sh
-npm install --prefix .tour-tools --no-save --no-package-lock @napi-rs/canvas@0.1.80
-NODE_PATH="$PWD/.tour-tools/node_modules" node website/render-tour.js
-python3 -m unittest discover -s website
-python3 website/build.py
-```
-
-Commit the timeline, renderer and generated `assets/tour.{mp4,webm,webp}` and `assets/moon.webp` together. The videos embed the SHA-256 of the timeline. Browsers without H.264 support can use VP9 WebM.
+Commit the sources and any npm dependency changes, including the lockfile. Pages renders `tour.mp4`, `tour.webm`, `tour.webp` and `moon.webp` under `website/assets/` before the tests. Git ignores these files. Rerun `node website/render-tour.js` after changing the timeline or artwork. Once the media exists, caption-only edits need just the Python build. The videos embed the SHA-256 of the timeline. Browsers without H.264 support can use VP9 WebM.
 
 Check both languages on a phone-sized viewport and a desktop. Jump straight to 00:27 with the keyboard before pressing Play. Check the captions, switch languages and confirm the player stays paused near the same point. Test the full video and downloads, including a browser using WebM. Keep terminal output above the region reserved for native caption and playback controls.
