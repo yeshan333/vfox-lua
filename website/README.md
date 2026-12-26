@@ -1,0 +1,48 @@
+# Lua walkthrough
+
+[简体中文](https://shansan.top/vfox-lua/#tour) · [English](https://shansan.top/vfox-lua/en/#tour)
+
+## Preview and check
+
+From the repository root, use Python 3.10+ to generate the Chinese and English routes and their captions. The production build uses only the standard library. For a local preview, serve the output with an HTTP server that supports byte ranges so seeking works.
+
+```sh
+python3 -m unittest discover -s website
+python3 website/build.py
+npx --yes http-server@14.1.1 _site -a 127.0.0.1 -p 8080 -c-1
+```
+
+Open [Chinese](http://127.0.0.1:8080/) and [English](http://127.0.0.1:8080/en/). The version, minimum vfox version and Windows binary list come from the plugin. The Pages workflow builds both routes on PRs, deploys from main and refreshes after plugin releases.
+
+## Design and behavior
+
+The Lua site uses a lunar orbit to compare two interpreters in the same project. Mint marks the project version. Amber marks the one-off override. The selected controls, commands and observed outputs also identify the active version without relying on color. Keep the switch within the command example. The page never executes a visitor's code.
+
+The moon illustration is generated locally. The header uses the unmodified [Lua logo](assets/LUA-LOGO-LICENSE.txt). Preserve the dark sky, the light reading surface and a clear space between the heading and the moon, including with fallback fonts at 320 px. Motion follows an explicit choice. Respect reduced motion and avoid autoplay.
+
+Both native caption tracks, the timestamped text, the complete Bash example, downloads and platform instructions are available without the site script. JavaScript enables chapter jumps, selected examples, clipboard feedback and manager tabs. Language links carry the selected runtime, system and manager in the URL. Switching at `#tour` also restores the playback position, paused.
+
+## Update the examples
+
+The 42-second silent video demonstrates a fresh project with Bash on macOS and vfox 1.1.1. The terminal output is abridged. To verify the example, follow the setup instructions, run the commands in the transcript in a new project and compare the two outputs.
+
+- Lua 5.4.7 prints `Lua 5.4` and `function` because it provides a global `warn`.
+- The explicit 5.3.6 invocation prints `Lua 5.3` and `nil`.
+- A subsequent `vfox exec lua -- lua -v` still reports 5.4.7.
+
+Edit both files in `locales/` to translate the page and its `cue_*` captions. The builder uses `tour.json` to synchronize WebVTT, chapter buttons, the transcript and both interactive examples. Keep chapter starts in whole seconds, beginning at zero. Preserve the `project`, `override` and `verify` steps when changing the comparison.
+
+## Regenerate media
+
+Changes to the commands, timing or artwork require a new render. Use Node.js 22+, FFmpeg with libx264 and libvpx-vp9, and Menlo/Georgia or the DejaVu equivalents.
+
+```sh
+npm install --prefix .tour-tools --no-save --no-package-lock @napi-rs/canvas@0.1.80
+NODE_PATH="$PWD/.tour-tools/node_modules" node website/render-tour.js
+python3 -m unittest discover -s website
+python3 website/build.py
+```
+
+Commit the timeline, renderer and generated `assets/tour.{mp4,webm,webp}` and `assets/moon.webp` together. The videos embed the SHA-256 of the timeline. Browsers without H.264 support can use VP9 WebM.
+
+Check both languages on a phone-sized viewport and a desktop. Jump straight to 00:27 with the keyboard before pressing Play. Check the captions, switch languages and confirm the player stays paused near the same point. Test the full video and downloads, including a browser using WebM. Keep terminal output above the region reserved for native caption and playback controls.

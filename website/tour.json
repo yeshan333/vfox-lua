@@ -1,0 +1,54 @@
+{
+  "duration": 42,
+  "steps": [
+    {
+      "id": "intro",
+      "at": 0,
+      "commands": [],
+      "output": []
+    },
+    {
+      "id": "install",
+      "at": 4,
+      "commands": [
+        "vfox add lua",
+        "vfox install lua@5.4.7",
+        "vfox install lua@5.3.6"
+      ],
+      "output": []
+    },
+    {
+      "id": "pin",
+      "at": 12,
+      "commands": [
+        "eval \"$(vfox activate bash)\"",
+        "vfox use -p lua@5.4.7"
+      ],
+      "output": ["Now using lua@5.4.7."]
+    },
+    {
+      "id": "project",
+      "at": 19,
+      "commands": [
+        "vfox exec lua -- lua -e \\",
+        "  'print(_VERSION, type(warn))'"
+      ],
+      "output": ["Lua 5.4\tfunction"]
+    },
+    {
+      "id": "override",
+      "at": 27,
+      "commands": [
+        "vfox exec lua@5.3.6 -- lua -e \\",
+        "  'print(_VERSION, type(warn))'"
+      ],
+      "output": ["Lua 5.3\tnil"]
+    },
+    {
+      "id": "verify",
+      "at": 35,
+      "commands": ["vfox exec lua -- lua -v"],
+      "output": ["Lua 5.4.7"]
+    }
+  ]
+}

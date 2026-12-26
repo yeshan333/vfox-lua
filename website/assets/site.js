@@ -1,6 +1,7 @@
 "use strict";
 
 const labels = JSON.parse(document.body.dataset.copy);
+const preferences = new URLSearchParams(location.search);
 const tabs = [...document.querySelectorAll("[data-tab]")];
 const panels = [...document.querySelectorAll("[data-panel]")];
 document.body.classList.add("enhanced");
@@ -35,28 +36,123 @@ for (const tab of tabs) {
     }
   });
 }
-selectManager(tabs[0]);
+selectManager(tabs.find(tab => tab.dataset.tab === preferences.get("manager")) || tabs[0]);
+
+// Both sets of examples remain visible without the controls.
+function choices(selector, panel, optionKey, panelKey) {
+  const controls = [...document.querySelectorAll(selector)];
+  const items = document.querySelectorAll(panel);
+  function choose(control) {
+    for (const button of controls) button.setAttribute("aria-pressed", String(button === control));
+    for (const item of items) item.hidden = item.dataset[panelKey] !== control.dataset[optionKey];
+  }
+  for (const control of controls) control.addEventListener("click", () => choose(control));
+  choose(controls.find(control => control.dataset[optionKey] === preferences.get(optionKey)) || controls[0]);
+}
+choices("[data-runtime]", "[data-result]", "runtime", "result");
+choices("[data-os]", "[data-requirements]", "os", "requirements");
+
+// Native controls and the transcript are also usable if the site script is blocked.
+const video = document.querySelector("video");
+const play = document.querySelector(".play");
+const chapters = document.querySelector(".chapters");
+if ([...video.querySelectorAll("source")].some(source => video.canPlayType(source.type))) {
+  const rows = [...chapters.querySelectorAll("li")];
+  const resume = Number(preferences.get("t"));
+  const restore = location.hash === "#tour" && Number.isFinite(resume) && resume > 0;
+
+  const latestFirst = rows.slice().reverse();
+  function current() {
+    const chosen = latestFirst.find(row => Number(row.dataset.start) <= video.currentTime);
+    for (const row of rows) {
+      if (row === chosen) row.firstChild.setAttribute("aria-current", "step");
+      else row.firstChild.removeAttribute("aria-current");
+    }
+  }
+
+  function startAt(seconds) {
+    play.hidden = true;
+    video.controls = true;
+    // Avoid overlapping cues at an exact shared boundary in Chromium.
+    video.currentTime = seconds ? seconds + 0.05 : 0;
+    video.play().catch(() => {}); // Keep native controls if playback was declined.
+    video.focus({ preventScroll: true });
+    video.scrollIntoView({ block: "nearest" });
+  }
+
+  for (const row of rows) {
+    const button = document.createElement("button");
+    button.type = "button";
+    const intent = document.createElement("span");
+    intent.className = "sr-only";
+    intent.textContent = chapters.dataset.seek + " ";
+    button.append(intent, ...row.childNodes);
+    row.append(button);
+    button.addEventListener("click", () => startAt(Number(row.dataset.start)));
+  }
+  current();
+  video.addEventListener("timeupdate", current);
+  video.addEventListener("loadedmetadata", () => {
+    if (![...video.textTracks].some(t => t.mode === "showing")) {
+      video.querySelector("track[default]").track.mode = "showing";
+    }
+    if (restore && resume < video.duration) video.currentTime = resume;
+  }, { once: true });
+  // A language change restores the position, but never starts playback.
+  if (restore) {
+    video.preload = "metadata";
+    video.load();
+  } else {
+    video.controls = false;
+    play.hidden = false;
+    play.addEventListener("click", () => startAt(0));
+  }
+}
 
 for (const button of document.querySelectorAll(".copy-button")) {
+  const originalLabel = button.getAttribute("aria-label");
   button.addEventListener("click", async () => {
     const code = button.closest(".command-block").querySelector("code").textContent;
     const status = document.getElementById("copy-status");
+    let message;
     try {
       await navigator.clipboard.writeText(code);
-      button.textContent = labels.copied;
-      status.textContent = labels.copied;
-      setTimeout(() => { button.textContent = labels.copy; }, 1800);
+      message = labels.copied;
     } catch {
-      status.textContent = labels.copy_error;
+      message = labels.copy_error;
+      const range = document.createRange();
+      range.selectNodeContents(button.closest(".command-block").querySelector("code"));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
     }
+    button.removeAttribute("aria-label");
+    status.textContent = button.textContent = message;
+    clearTimeout(button.resetLabel);
+    button.resetLabel = setTimeout(() => {
+      button.textContent = labels.copy;
+      button.setAttribute("aria-label", originalLabel);
+    }, 2200);
   });
 }
 
 // Preserve the section when switching between the fully rendered locale routes.
 for (const link of document.querySelectorAll("[data-language]")) {
+  const address = link.getAttribute("href");
   link.addEventListener("click", () => {
-    const target = new URL(link.getAttribute("href"), location.href);
-    target.hash = location.hash;
+    const target = new URL(address, location.href);
+    if (target.hash !== "#tour") target.hash = location.hash || (video.currentTime > 0 ? "#tour" : "");
+    if (target.hash === "#tour" && video.currentTime > 0 && !video.ended) {
+      target.searchParams.set("t", video.currentTime.toFixed(2));
+    }
+    const selections = {
+      runtime: document.querySelector("[data-runtime][aria-pressed=true]").dataset.runtime,
+      os: document.querySelector("[data-os][aria-pressed=true]").dataset.os,
+      manager: document.querySelector("[data-tab][aria-selected=true]").dataset.tab
+    };
+    for (const [key, value] of Object.entries(selections)) {
+      if (!["project", "linux", "vfox"].includes(value)) target.searchParams.set(key, value);
+    }
     link.href = target.href;
   });
 }

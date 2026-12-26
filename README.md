@@ -12,7 +12,9 @@ Lua [vfox](https://github.com/version-fox) plugin. Use the vfox to manage multip
 
 ## Documentation
 
-[中文 / English website](https://shansan.top/vfox-lua/) · [English](https://shansan.top/vfox-lua/en/)
+[中文](https://shansan.top/vfox-lua/) · [English](https://shansan.top/vfox-lua/en/) · [视频演示](https://shansan.top/vfox-lua/#tour) · [Watch the 42-second demo](https://shansan.top/vfox-lua/en/#tour)
+
+Compare Lua 5.4.7 and 5.3.6 in the same project, then run the example with your own terminal. The [site guide](website/README.md) explains how to update the captions and regenerate the video.
 
 ## Requirements
 

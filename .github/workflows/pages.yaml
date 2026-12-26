@@ -34,6 +34,8 @@ jobs:
       - name: Read Pages configuration
         id: pages
         uses: actions/configure-pages@v5
+      - name: Verify the bilingual walkthrough and examples
+        run: python3 -m unittest discover -s website
       - name: Build both language routes
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
