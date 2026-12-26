@@ -79,7 +79,7 @@ if (sources.some(source => video.canPlayType(source.type))) {
     video.removeEventListener("timeupdate", current);
     chapters.replaceWith(textChapters);
     const status = document.querySelector(".playback-status");
-    status.textContent = status.dataset.unavailable;
+    if (status) status.textContent = status.dataset.unavailable;
     document.querySelector(".transcript").open = true;
   }
   video.addEventListener("error", showTranscript);

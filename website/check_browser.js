@@ -157,6 +157,12 @@ async function checkUnavailable(page, url) {
   const script = await page.locator(".transcript code").textContent();
   assert(script.includes("vfox add lua"));
   assert.equal(await page.evaluate(() => window.scriptText), script);
+
+  // A cached page can predate the playback notice. Try a chapter before pressing Play.
+  await page.reload();
+  await page.locator(".playback-status").evaluate(node => node.remove());
+  await page.locator(".chapters button").nth(1).press("Enter");
+  await page.locator(".transcript[open] code").waitFor({ state: "visible", timeout: 8000 });
 }
 
 async function main() {
