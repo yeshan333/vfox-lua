@@ -97,6 +97,9 @@ def build(destination, base_url):
             raise ValueError(f"{locale}: missing {keys - set(messages)}, unused {set(messages) - keys}")
         rendered = TOKEN.sub(lambda match: html.escape(messages[match[1]], quote=True), template)
         rendered = rendered.replace("<!-- chapters -->", chapters)
+        # Cloudflare otherwise turns lua@5.4.7 into an email link that needs JS to decode.
+        rendered = re.sub(r"<code>([^<]*@[^<]*)</code>",
+                          r"<code><!--email_off-->\1<!--/email_off--></code>", rendered)
         output = destination / route
         output.mkdir(parents=True, exist_ok=True)
         (output / "index.html").write_text(rendered)

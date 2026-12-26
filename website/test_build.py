@@ -82,6 +82,19 @@ class TourTests(unittest.TestCase):
                             self.assertIn(html.escape(script), example)
                             self.assertIn("\n".join(step["output"]), example)
 
+    def test_versioned_commands_are_excluded_from_cloudflare_email_obfuscation(self):
+        build.build(self.out, "https://shansan.top/vfox-lua/")
+        for route in ("", "en"):
+            with self.subTest(route=route):
+                page = (self.out / route / "index.html").read_text(encoding="utf-8")
+                commands = re.findall(r"<code>(.*?)</code>", page, re.DOTALL)
+                for example in ("vfox install lua@5.4.7", "vfox exec lua@5.3.6", "vfox-lua@5.4.7"):
+                    self.assertTrue(any(example in text for text in commands), example)
+                for text in commands:
+                    if "@" in text:
+                        self.assertTrue(text.startswith("<!--email_off-->"), text)
+                        self.assertTrue(text.endswith("<!--/email_off-->"), text)
+
     def test_invalid_cues_fail_before_publication(self):
         tour = {"steps": [{"id": "test", "at": 0, "commands": []}], "duration": 5}
         for bad in ("  ", "line 1\nline 2"):
