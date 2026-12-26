@@ -56,7 +56,10 @@ choices("[data-os]", "[data-requirements]", "os", "requirements");
 const video = document.querySelector("video");
 const play = document.querySelector(".play");
 const chapters = document.querySelector(".chapters");
-if ([...video.querySelectorAll("source")].some(source => video.canPlayType(source.type))) {
+const sources = [...video.querySelectorAll("source")];
+if (sources.some(source => video.canPlayType(source.type))) {
+  const textChapters = chapters.cloneNode(true);
+  chapters.classList.add("seekable");
   const rows = [...chapters.querySelectorAll("li")];
   const resume = Number(preferences.get("t"));
   const restore = location.hash === "#tour" && Number.isFinite(resume) && resume > 0;
@@ -69,6 +72,19 @@ if ([...video.querySelectorAll("source")].some(source => video.canPlayType(sourc
       else row.firstChild.removeAttribute("aria-current");
     }
   }
+
+  function showTranscript() {
+    play.hidden = true;
+    video.controls = false;
+    video.removeEventListener("timeupdate", current);
+    chapters.replaceWith(textChapters);
+    const status = document.querySelector(".playback-status");
+    if (status) status.textContent = status.dataset.unavailable;
+    document.querySelector(".transcript").open = true;
+  }
+  video.addEventListener("error", showTranscript);
+  // Source errors do not bubble. Only the final candidate exhausts the alternatives.
+  sources.at(-1).addEventListener("error", showTranscript);
 
   function startAt(seconds) {
     play.hidden = true;
@@ -109,30 +125,35 @@ if ([...video.querySelectorAll("source")].some(source => video.canPlayType(sourc
   }
 }
 
+const copyStatus = document.getElementById("copy-status");
+let activeCopy;
 for (const button of document.querySelectorAll(".copy-button")) {
   const originalLabel = button.getAttribute("aria-label");
+  const code = button.closest(".command-block").querySelector("code");
   button.addEventListener("click", async () => {
-    const code = button.closest(".command-block").querySelector("code").textContent;
-    const status = document.getElementById("copy-status");
-    let message;
+    activeCopy?.reset();
+    const request = {
+      reset() {
+        clearTimeout(request.timer);
+        button.textContent = labels.copy;
+        button.setAttribute("aria-label", originalLabel);
+        copyStatus.textContent = "";
+        activeCopy = null;
+      }
+    };
+    activeCopy = request;
+    let copied = true;
     try {
-      await navigator.clipboard.writeText(code);
-      message = labels.copied;
+      await navigator.clipboard.writeText(code.textContent);
     } catch {
-      message = labels.copy_error;
-      const range = document.createRange();
-      range.selectNodeContents(button.closest(".command-block").querySelector("code"));
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
+      copied = false;
     }
+    // An older permission prompt can settle after another command was clicked.
+    if (request !== activeCopy) return;
+    if (!copied) window.getSelection()?.selectAllChildren(code);
     button.removeAttribute("aria-label");
-    status.textContent = button.textContent = message;
-    clearTimeout(button.resetLabel);
-    button.resetLabel = setTimeout(() => {
-      button.textContent = labels.copy;
-      button.setAttribute("aria-label", originalLabel);
-    }, 2200);
+    copyStatus.textContent = button.textContent = copied ? labels.copied : labels.copy_error;
+    request.timer = setTimeout(request.reset, 2200);
   });
 }
 

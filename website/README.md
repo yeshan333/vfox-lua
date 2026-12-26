@@ -14,6 +14,15 @@ npx --yes http-server@14.1.1 _site -a 127.0.0.1 -p 8080 -c-1
 
 Open [Chinese](http://127.0.0.1:8080/) and [English](http://127.0.0.1:8080/en/). The version, minimum vfox version and Windows binary list come from the plugin. The Pages workflow builds both routes on PRs, deploys from main and refreshes after plugin releases.
 
+The Pages workflow also checks both built routes in Chrome. To run the same checks locally with Node.js 22+ and Google Chrome installed, build the site first and then run the following from the repository root.
+
+```sh
+npm install --prefix .tour-tools --ignore-scripts --no-save --no-package-lock playwright@1.62.0
+NODE_PATH="$PWD/.tour-tools/node_modules" node website/check_browser.js
+```
+
+Pass `webkit` or `firefox` as the last argument to use an installed Playwright browser. The check simulates clipboard permission responses without changing your clipboard. It serves the build on loopback, returns a 404 for MP4 to exercise WebM playback and paused language changes, then returns 404 for both videos to check the text fallback.
+
 ## Design and behavior
 
 The Lua site uses a lunar orbit to compare two interpreters in the same project. Mint marks the project version. Amber marks the one-off override. The selected controls, commands and observed outputs also identify the active version without relying on color. Keep the switch within the command example. The page never executes a visitor's code.
