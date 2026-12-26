@@ -17,15 +17,25 @@ def clock(t):
     return f"{t // 60:02}:{t % 60:02}"
 
 
+def rendered_asset(name):
+    path = ROOT / "assets" / name
+    if not path.is_file() or not path.stat().st_size:
+        raise ValueError(
+            f"Missing {name}. Run npm ci --prefix website --ignore-scripts "
+            "and then node website/render-tour.js from the repository root."
+        )
+    return path
+
+
 def load_tour():
-    """Movie chapters and terminal text must describe the checked-in videos."""
+    """Movie chapters and terminal text must describe the generated videos."""
     source = (ROOT / "tour.json").read_bytes()
     marker = b"tour.json:" + hashlib.sha256(source).hexdigest().encode("ascii")
     for ext in ("mp4", "webm"):
-        if marker not in (ROOT / "assets" / f"tour.{ext}").read_bytes():
+        if marker not in rendered_asset(f"tour.{ext}").read_bytes():
             raise ValueError(f"Stale tour.{ext}. Run node website/render-tour.js")
     for name in ("tour.webp", "moon.webp"):
-        if (ROOT / "assets" / name).read_bytes()[8:12] != b"WEBP":
+        if rendered_asset(name).read_bytes()[8:12] != b"WEBP":
             raise ValueError(f"Expected a WebP image in {name}")
     return json.loads(source)
 

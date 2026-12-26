@@ -1,4 +1,4 @@
-"""Run with python3 -m unittest discover -s website. No browser or encoder needed."""
+"""Render the media first, then run python3 -m unittest discover -s website."""
 import html
 from html.parser import HTMLParser
 import json
@@ -40,6 +40,18 @@ class TourTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.out = Path(temp.name)
+
+    def test_clean_checkout_explains_how_to_generate_missing_media(self):
+        source = build.ROOT
+        (self.out / "tour.json").write_bytes((source / "tour.json").read_bytes())
+        assets = self.out / "assets"
+        assets.mkdir()
+        with patch.object(build, "ROOT", self.out):
+            for name in ("tour.mp4", "tour.webm", "tour.webp", "moon.webp"):
+                with self.subTest(name=name):
+                    with self.assertRaisesRegex(ValueError, f"Missing {name}.*npm ci.*render-tour"):
+                        build.load_tour()
+                    (assets / name).write_bytes((source / "assets" / name).read_bytes())
 
     def test_published_routes_have_playable_sources_and_synchronized_transcripts(self):
         build.build(self.out, "http://shansan.top/vfox-lua/")

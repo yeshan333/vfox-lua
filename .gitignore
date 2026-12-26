@@ -7,3 +7,10 @@ available.cache
 _site/
 .tour-tools/
 website/tour.partial.*
+
+# Pages renders these files before building both locales.
+/website/node_modules/
+/website/assets/tour.mp4
+/website/assets/tour.webm
+/website/assets/tour.webp
+/website/assets/moon.webp

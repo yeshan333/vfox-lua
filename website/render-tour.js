@@ -1,4 +1,4 @@
-// Optional authoring tool. The website build needs only the checked-in media.
+// The Pages build renders both videos and the artwork before generating localized HTML.
 "use strict";
 
 const { createCanvas } = require("@napi-rs/canvas");
@@ -166,14 +166,20 @@ async function render() {
   writeFileSync(temp("webp"), screen.toBuffer("image/webp", 92));
   writeFileSync(join(__dirname, "assets", "moon.webp"), moon.toBuffer("image/webp", 92));
 
-  const shared = ["-pix_fmt", "yuv420p", "-g", String(2 * fps), "-metadata", "comment=tour.json:" + marker];
+  // Give every chapter a keyframe. A short first group helps the player start
+  // while the rest of the video is still downloading.
+  const keyframes = [0, 1, ...steps.slice(1).map(step => step.at)];
+  const shared = [
+    "-fflags", "+bitexact", "-pix_fmt", "yuv420p", "-g", String(5 * fps),
+    "-force_key_frames", keyframes.join(","), "-metadata", "comment=tour.json:" + marker
+  ];
   const encoder = spawn("ffmpeg", [
     "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pixel_format", "rgba",
     "-video_size", "1280x720", "-framerate", String(fps), "-i", "-",
-    ...shared, "-c:v", "libx264", "-profile:v", "high", "-level:v", "3.1", "-crf", "19",
-    "-movflags", "+faststart", temp("mp4"),
+    ...shared, "-c:v", "libx264", "-threads", "4", "-profile:v", "high", "-level:v", "3.1",
+    "-preset", "slow", "-crf", "19", "-movflags", "+faststart", temp("mp4"),
     ...shared, "-c:v", "libvpx-vp9", "-crf", "31", "-b:v", "0", "-threads", "4", "-row-mt", "1",
-    "-cpu-used", "3",
+    "-cpu-used", "2",
     // Let browsers seek to a chapter before the full WebM has downloaded.
     "-cues_to_front", "1", temp("webm")
   ], { stdio: ["pipe", "inherit", "inherit"] });
