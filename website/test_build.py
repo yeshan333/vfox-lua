@@ -14,6 +14,7 @@ import build
 class TourTags(HTMLParser):
     def __init__(self):
         super().__init__()
+        self.downloads = []
         self.tracks = []
         self.sources = []
         self.starts = []
@@ -22,6 +23,8 @@ class TourTags(HTMLParser):
         attrs = dict(attrs)
         if tag == "video":
             self.video = attrs
+        elif tag == "a" and "download" in attrs:
+            self.downloads.append(attrs)
         elif tag == "track":
             self.tracks.append(attrs)
         elif tag == "source":
@@ -60,6 +63,18 @@ class TourTests(unittest.TestCase):
                                  [prefix + f"assets/tour.{ext}" for ext in ("mp4", "webm")])
                 self.assertEqual({t["srclang"] for t in tags.tracks}, {"zh-CN", "en"})
                 self.assertEqual([t["srclang"] for t in tags.tracks if "default" in t], [lang])
+                downloads = tags.downloads
+                self.assertEqual(
+                    [a["href"] for a in downloads],
+                    [item["src"] for item in tags.sources + tags.tracks],
+                )
+                self.assertEqual(
+                    [a["download"] for a in downloads],
+                    ["vfox-lua.mp4", "vfox-lua.webm"] + [f"vfox-lua-{t['srclang'][:2]}.vtt" for t in tags.tracks],
+                )
+                for link, track in zip(downloads[2:], tags.tracks, strict=True):
+                    self.assertEqual(link["lang"], track["srclang"])
+                    self.assertEqual(link["hreflang"], track["srclang"])
                 for tag in tags.sources + tags.tracks:
                     self.assertTrue((folder / tag["src"]).is_file())
                 default = next(t for t in tags.tracks if "default" in t)

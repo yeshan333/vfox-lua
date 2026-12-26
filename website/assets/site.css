@@ -119,7 +119,9 @@ video { display: block; aspect-ratio: 16/9; width: 100%; height: auto; border-ra
 .play span { display: inline-flex; align-items: center; padding: 11px 20px; background: var(--paper); color: var(--night); min-height: 46px; gap: 10px; border-radius: 50px; font-size: 15px; font-weight: 600; transition: background .2s; }
 .play:hover span { background: var(--mint); }
 .tour figcaption { display: flex; align-items: center; flex-wrap: wrap; gap: 0 16px; color: var(--muted); padding-top: 8px; font-size: 14px; }
+.track-files { display: flex; flex-wrap: wrap; gap: inherit; }
 .tour figcaption a { color: var(--blue); font-weight: 600; }
+.tour figcaption a[download] { min-width: 44px; gap: 6px; }
 .switch-track { gap: 7px; margin-right: auto; }
 .chapters { margin: 0; padding: 0; list-style: none; }
 .chapters li + li { border-top: 1px solid var(--line); }
