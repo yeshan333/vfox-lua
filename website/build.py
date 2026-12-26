@@ -31,6 +31,7 @@ def load_tour():
     """Movie chapters and terminal text must describe the generated videos."""
     source = (ROOT / "tour.json").read_bytes()
     marker = b"tour.json:" + hashlib.sha256(source).hexdigest().encode("ascii")
+    marker += b" music.js:" + hashlib.sha256((ROOT / "music.js").read_bytes()).hexdigest().encode("ascii")
     for ext in ("mp4", "webm"):
         if marker not in rendered_asset(f"tour.{ext}").read_bytes():
             raise ValueError(f"Stale tour.{ext}. Run node website/render-tour.js")

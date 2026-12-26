@@ -56,8 +56,27 @@ choices("[data-os]", "[data-requirements]", "os", "requirements");
 const video = document.querySelector("video");
 const play = document.querySelector(".play");
 const chapters = document.querySelector(".chapters");
+const music = document.querySelector(".music");
+function syncMusic() {
+  const on = !video.muted && video.volume > 0;
+  music.setAttribute("aria-pressed", String(on));
+  music.querySelector("span").textContent = on ? music.dataset.on : music.dataset.off;
+}
+
 const sources = [...video.querySelectorAll("source")];
 if (sources.some(source => video.canPlayType(source.type))) {
+  music.addEventListener("click", () => {
+    if (video.volume === 0) {
+      video.volume = 0.5;
+      video.muted = false;
+    } else {
+      video.muted = !video.muted;
+    }
+    syncMusic();
+  });
+  video.addEventListener("volumechange", syncMusic);
+  syncMusic();
+  music.hidden = false;
   const textChapters = chapters.cloneNode(true);
   chapters.classList.add("seekable");
   const rows = [...chapters.querySelectorAll("li")];
@@ -74,6 +93,7 @@ if (sources.some(source => video.canPlayType(source.type))) {
   }
 
   function showTranscript() {
+    music.hidden = true;
     play.hidden = true;
     video.controls = false;
     video.removeEventListener("timeupdate", current);

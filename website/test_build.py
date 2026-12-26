@@ -41,9 +41,20 @@ class TourTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.out = Path(temp.name)
 
-    def test_clean_checkout_explains_how_to_generate_missing_media(self):
+    def test_score_change_invalidates_the_rendered_video(self):
         source = build.ROOT
         (self.out / "tour.json").write_bytes((source / "tour.json").read_bytes())
+        (self.out / "music.js").write_text("// revised score", encoding="utf-8")
+        (self.out / "assets").mkdir()
+        for name in ("tour.mp4", "tour.webm"):
+            (self.out / "assets" / name).write_bytes((source / "assets" / name).read_bytes())
+        with patch.object(build, "ROOT", self.out), self.assertRaisesRegex(ValueError, r"tour\.mp4"):
+            build.load_tour()
+
+    def test_clean_checkout_explains_how_to_generate_missing_media(self):
+        source = build.ROOT
+        for name in ("tour.json", "music.js"):
+            (self.out / name).write_bytes((source / name).read_bytes())
         assets = self.out / "assets"
         assets.mkdir()
         with patch.object(build, "ROOT", self.out):
@@ -68,11 +79,16 @@ class TourTests(unittest.TestCase):
                 tags.feed(page)
                 self.assertEqual(tags.language, alternate)
                 self.assertIn("controls", tags.video)
+                self.assertIn("muted", tags.video)
                 self.assertNotIn("autoplay", tags.video)
                 self.assertEqual(tags.video["preload"], "none")
                 self.assertEqual(tags.video["poster"], prefix + "assets/tour.webp")
                 self.assertEqual([s["src"] for s in tags.sources],
                                  [prefix + f"assets/tour.{ext}" for ext in ("mp4", "webm")])
+                self.assertEqual(
+                    [s["type"] for s in tags.sources],
+                    ['video/mp4; codecs="avc1.64001f, mp4a.40.2"', 'video/webm; codecs="vp9, opus"'],
+                )
                 self.assertEqual({t["srclang"] for t in tags.tracks}, {"zh-CN", "en"})
                 self.assertEqual([t["srclang"] for t in tags.tracks if "default" in t], [lang])
                 downloads = tags.downloads
@@ -138,6 +154,7 @@ class TourTests(unittest.TestCase):
         (assets / "tour.mp4").write_bytes((build.ROOT / "assets/tour.mp4").read_bytes())
         (assets / "tour.webm").write_bytes(b"stale")
         source = (build.ROOT / "tour.json").read_bytes()
+        (self.out / "music.js").write_bytes((build.ROOT / "music.js").read_bytes())
         with patch.object(build, "ROOT", self.out):
             (self.out / "tour.json").write_bytes(source)
             with self.assertRaisesRegex(ValueError, "tour.webm"):

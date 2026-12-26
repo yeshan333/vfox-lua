@@ -139,7 +139,7 @@ video { display: block; aspect-ratio: 16/9; width: 100%; height: auto; border-ra
 .play:hover span { background: var(--mint); }
 .playback-status:not(:empty) { margin-top: 16px; font-weight: 550; }
 .tour figcaption { display: flex; align-items: center; flex-wrap: wrap; gap: 0 16px; color: var(--muted); padding-top: 8px; font-size: 14px; }
-.track-files { display: flex; flex-wrap: wrap; gap: inherit; }
+.video-files, .track-files { display: flex; flex-wrap: wrap; gap: inherit; }
 .tour figcaption a { color: var(--blue); font-weight: 600; }
 .tour figcaption a[download] { min-width: 44px; gap: 6px; }
 .switch-track { gap: 7px; margin-right: auto; }
@@ -317,3 +317,16 @@ details[open] summary span { transform: rotate(45deg); }
   html { scroll-behavior: auto; }
   *, *::before, *::after, .enhanced [data-result]:not([hidden]) { transition: none !important; animation: none !important; }
 }
+
+.music {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px;
+  border: 0; padding: 0 4px; background: none; color: var(--blue);
+  font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.music svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.music span {
+  min-width: 2.6em; padding: 1px 5px; border: 1px solid currentColor; border-radius: 99px;
+  text-align: center; font-size: 12px; line-height: 1.4;
+}
+.music[aria-pressed="true"] span { background: var(--blue); color: white; border-color: var(--blue); }
+.music:hover { text-decoration: underline; text-underline-offset: 3px; }
