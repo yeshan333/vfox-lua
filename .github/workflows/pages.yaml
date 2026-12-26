@@ -27,20 +27,20 @@ jobs:
       contents: read
       pages: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Releases create a version commit after their original triggering SHA.
           ref: ${{ github.event_name == 'workflow_run' && 'main' || github.sha }}
       - name: Read Pages configuration
         id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Verify the bilingual walkthrough and examples
         run: python3 -m unittest discover -s website
       - name: Build both language routes
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: python3 website/build.py --base-url "$SITE_URL"
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
