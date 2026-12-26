@@ -118,6 +118,7 @@ video { display: block; aspect-ratio: 16/9; width: 100%; height: auto; border-ra
 .play { position: absolute; inset: 0; border: 0; background: none; display: flex; align-items: flex-end; padding: 6.6%; border-radius: inherit; }
 .play span { display: inline-flex; align-items: center; padding: 11px 20px; background: var(--paper); color: var(--night); min-height: 46px; gap: 10px; border-radius: 50px; font-size: 15px; font-weight: 600; transition: background .2s; }
 .play:hover span { background: var(--mint); }
+.playback-status:not(:empty) { margin-top: 16px; font-weight: 550; }
 .tour figcaption { display: flex; align-items: center; flex-wrap: wrap; gap: 0 16px; color: var(--muted); padding-top: 8px; font-size: 14px; }
 .track-files { display: flex; flex-wrap: wrap; gap: inherit; }
 .tour figcaption a { color: var(--blue); font-weight: 600; }
@@ -131,7 +132,7 @@ video { display: block; aspect-ratio: 16/9; width: 100%; height: auto; border-ra
 .chapters time { font: 14px var(--mono); color: var(--blue); }
 .chapters button[aria-current="step"] { background: #152054; color: white; }
 .chapters button[aria-current="step"] time { color: var(--mint); }
-body:not(.enhanced) .chapters li { padding: 12px; }
+.chapters:not(.seekable) li { padding: 12px; }
 .transcript { margin-top: 20px; border-top: 1px solid var(--line); }
 summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; gap: 20px; list-style: none; cursor: pointer; font-size: 17px; font-weight: 550; }
 summary::-webkit-details-marker { display: none; }

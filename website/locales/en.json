@@ -71,6 +71,7 @@
   "tour_note": "Follow along in Bash on macOS with vfox 1.1.1. Silent video with English and Chinese captions.",
   "play_label": "Play demo",
   "tour_fallback": "Download the video or open the commands below.",
+  "tour_unavailable": "Video unavailable. See the commands and output below.",
   "track_name": "English",
   "other_track": "简体中文",
   "download_label": "Download",

@@ -56,7 +56,10 @@ choices("[data-os]", "[data-requirements]", "os", "requirements");
 const video = document.querySelector("video");
 const play = document.querySelector(".play");
 const chapters = document.querySelector(".chapters");
-if ([...video.querySelectorAll("source")].some(source => video.canPlayType(source.type))) {
+const sources = [...video.querySelectorAll("source")];
+if (sources.some(source => video.canPlayType(source.type))) {
+  const textChapters = chapters.cloneNode(true);
+  chapters.classList.add("seekable");
   const rows = [...chapters.querySelectorAll("li")];
   const resume = Number(preferences.get("t"));
   const restore = location.hash === "#tour" && Number.isFinite(resume) && resume > 0;
@@ -69,6 +72,19 @@ if ([...video.querySelectorAll("source")].some(source => video.canPlayType(sourc
       else row.firstChild.removeAttribute("aria-current");
     }
   }
+
+  function showTranscript() {
+    play.hidden = true;
+    video.controls = false;
+    video.removeEventListener("timeupdate", current);
+    chapters.replaceWith(textChapters);
+    const status = document.querySelector(".playback-status");
+    status.textContent = status.dataset.unavailable;
+    document.querySelector(".transcript").open = true;
+  }
+  video.addEventListener("error", showTranscript);
+  // Source errors do not bubble. Only the final candidate exhausts the alternatives.
+  sources.at(-1).addEventListener("error", showTranscript);
 
   function startAt(seconds) {
     play.hidden = true;

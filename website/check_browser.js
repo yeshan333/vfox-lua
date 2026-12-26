@@ -103,6 +103,62 @@ async function checkCopy(page, url) {
   await expectFeedback(null, "");
 }
 
+async function checkWebM(page, url) {
+  unavailable.add("/assets/tour.mp4");
+  await page.goto(url + "#tour");
+  const language = await page.locator("html").getAttribute("lang");
+  const chapter = page.locator(".chapters li").nth(1);
+  const start = Number(await chapter.getAttribute("data-start"));
+  assert(start > 0);
+  await chapter.locator("button").press("Enter");
+  await page.waitForFunction(target => {
+    const video = document.querySelector("video");
+    return !video.paused && video.currentTime > target + 0.2;
+  }, start);
+  assert.match(await page.locator("video").evaluate(video => video.currentSrc), /tour\.webm$/);
+  assert.equal(await page.locator(".playback-status").textContent(), "");
+  await chapter.locator("button[aria-current=step]").waitFor();
+  assert.equal(await page.locator(".transcript").evaluate(node => node.open), false);
+
+  await page.locator(".switch-track").click();
+  await page.waitForFunction(() => {
+    const video = document.querySelector("video");
+    return video.readyState >= 2 && !video.seeking && video.currentTime > 0;
+  });
+  assert.notEqual(await page.locator("html").getAttribute("lang"), language);
+  const time = Number(new URL(page.url()).searchParams.get("t"));
+  assert(time >= start);
+  assert(await page.locator("video").evaluate((video, t) =>
+    video.paused && video.controls && Math.abs(video.currentTime - t) < 0.2, time));
+}
+
+async function checkUnavailable(page, url) {
+  unavailable.add("/assets/tour.mp4");
+  unavailable.add("/assets/tour.webm");
+  await page.goto(url + "#tour");
+  const captions = page.locator(".chapters li span:not(.sr-only)");
+  const text = await captions.allTextContents();
+  assert(text.length > 1);
+  await page.locator(".play").click();
+  await page.locator(".transcript[open] code").waitFor({ state: "visible", timeout: 8000 });
+  const status = page.locator(".playback-status[role=status]");
+  assert(await status.isVisible());
+  assert.equal(await status.innerText(), await status.getAttribute("data-unavailable"));
+  assert.equal(await page.locator("video[controls], .play:visible, .chapters button").count(), 0);
+  assert.deepEqual(await page.locator(".chapters li span:visible").allTextContents(), text);
+  assert.equal(await page.locator("figcaption a[download]:visible").count(), 4);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText(text) { window.scriptText = text; } }
+    });
+  });
+  await page.locator(".transcript .copy-button").click();
+  const script = await page.locator(".transcript code").textContent();
+  assert(script.includes("vfox add lua"));
+  assert.equal(await page.evaluate(() => window.scriptText), script);
+}
+
 async function main() {
   const engine = process.argv[2] || "chrome";
   const browser = engine === "chrome"
@@ -111,7 +167,8 @@ async function main() {
     await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
     for (const route of ["/", "/en/"]) {
       const url = `http://127.0.0.1:${server.address().port}${route}`;
-      for (const check of [checkCopy]) {
+      for (const check of [checkCopy, checkWebM, checkUnavailable]) {
+        unavailable.clear();
         const page = await browser.newPage({ reducedMotion: "reduce" });
         const errors = [];
         page.on("pageerror", error => errors.push(error.message));
