@@ -47,4 +47,6 @@ Edit both files in `locales/` to translate the page and its `cue_*` captions. Th
 
 Commit the sources and any npm dependency changes, including the lockfile. Pages renders `tour.mp4`, `tour.webm`, `tour.webp` and `moon.webp` under `website/assets/` before the tests. Git ignores these files. Rerun `node website/render-tour.js` after changing the timeline or artwork. Once the media exists, caption-only edits need just the Python build. The videos embed the SHA-256 of the timeline. Browsers without H.264 support can use VP9 WebM.
 
+At 568 × 320 and 844 × 390, open each language at `#tour`. Tap Play, then jump to 00:19 to check the project version. After each tap, check that the full picture, captions and seek bar fit without scrolling by hand.
+
 Check both languages on a phone-sized viewport and a desktop. Jump straight to 00:27 with the keyboard before pressing Play. Check the captions, switch languages and confirm the player stays paused near the same point. Test the full video and downloads, including a browser using WebM. Keep terminal output above the region reserved for native caption and playback controls.
