@@ -5,3 +5,5 @@ available.cache
 .vscode
 # Generated documentation site
 _site/
+.tour-tools/
+website/tour.partial.*
