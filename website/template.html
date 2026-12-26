@@ -114,8 +114,14 @@
         <figcaption>
           <a class="switch-track" data-language href="{{language_href}}#tour" lang="{{language_lang}}">{{language_name}} <span aria-hidden="true">⇄</span></a>
           <span>{{download_label}}</span>
-          <a href="{{asset_prefix}}assets/tour.mp4" download>MP4 ↓</a>
-          <a href="{{asset_prefix}}assets/tour.webm" download>WebM ↓</a>
+          <a href="{{asset_prefix}}assets/tour.mp4" download="vfox-lua.mp4">MP4 <span aria-hidden="true">↓</span></a>
+          <a href="{{asset_prefix}}assets/tour.webm" download="vfox-lua.webm">WebM <span aria-hidden="true">↓</span></a>
+          <div class="track-files">
+            <a href="{{asset_prefix}}assets/tour-{{locale}}.vtt" download="vfox-lua-{{locale}}.vtt"
+               lang="{{lang}}" hreflang="{{lang}}">{{track_name}} VTT <span aria-hidden="true">↓</span></a>
+            <a href="{{asset_prefix}}assets/tour-{{other_locale}}.vtt" download="vfox-lua-{{other_locale}}.vtt"
+               lang="{{language_lang}}" hreflang="{{language_lang}}">{{other_track}} VTT <span aria-hidden="true">↓</span></a>
+          </div>
         </figcaption>
       </figure>
       <ol class="chapters" aria-label="{{chapters_label}}" data-seek="{{seek_label}}"><!-- chapters --></ol>
