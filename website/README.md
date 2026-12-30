@@ -19,8 +19,7 @@ Open [Chinese](http://127.0.0.1:8080/) and [English](http://127.0.0.1:8080/en/).
 The Pages workflow also checks both built routes in Chrome. To run the same checks locally with Google Chrome installed, build the site first and then run the following from the repository root.
 
 ```sh
-npm install --prefix .tour-tools --ignore-scripts --no-save --no-package-lock playwright@1.62.0
-NODE_PATH="$PWD/.tour-tools/node_modules" node website/check_browser.js
+node website/check_browser.js
 ```
 
 Pass `webkit` or `firefox` as the last argument to use an installed Playwright browser. The check simulates clipboard permission responses without changing your clipboard. It serves the build on loopback, returns a 404 for MP4 to exercise WebM playback and paused language changes, then returns 404 for both videos to check the text fallback.

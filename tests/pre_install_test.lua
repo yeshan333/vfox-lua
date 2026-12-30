@@ -43,3 +43,11 @@ refused = plugin:PreInstall({ version = "5.4.7" })
 assert(refused == nil, "vfox install lua@5.4.7 returns no package when readline is missing")
 assert(#printed == 1 and string.find(printed[1], "readline library not found", 1, true),
     "vfox install lua@5.4.7 explains the missing readline library, got " .. table.concat(printed, "\n"))
+
+readline_ok = true
+body = "..," .. string.rep("0", 64) .. "\n5.1," .. string.rep("AB", 32) .. "\n"
+assert(plugin:PreInstall({ version = ".." }) == nil, "the index cannot introduce a path component as a release")
+assert(plugin:PreInstall({ version = "5.1" }).sha256 == string.rep("ab", 32), "older two-part releases remain valid")
+body = body .. "5.1," .. string.rep("c", 64) .. "\n"
+local ok, err = pcall(plugin.PreInstall, plugin, { version = "5.1" })
+assert(not ok and tostring(err):find("Duplicate", 1, true), "conflicting SHA-256 entries must stop the install")

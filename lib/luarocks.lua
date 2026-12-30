@@ -7,6 +7,11 @@ local Utils = require("utils")
 local luarocks = {}
 -- Keep the fallback compatible with every Lua version in the E2E matrix.
 local fallback_version = "3.13.0"
+local archive_name = "luarocks.tar.gz"
+local archive_sha256 = {
+    -- GitHub tag v3.13.0, commit 3421bedc2ce2b64e79530bb97497531b014899a8.
+    ["3.13.0"] = "71adfead6966e2912034b8fb8103dd343c3adc6c91a276f1d209eebbaefe3a15",
+}
 local default_api = "https://api.github.com"
 local default_web = "https://github.com"
 
@@ -40,6 +45,13 @@ function luarocks.archive_url(version)
     return web .. "/luarocks/luarocks/archive/refs/tags/v" .. version .. ".tar.gz"
 end
 
+local function pinned_sha256(version)
+    local digest = archive_sha256[version]
+    if type(digest) == "string" and #digest == 64 and digest:match("^%x+$") then
+        return digest
+    end
+end
+
 local function release_version()
     local resp, err = (http.try_get or http.get)({
         url = luarocks.release_url(),
@@ -48,8 +60,11 @@ local function release_version()
         local decoded, data = pcall(json.decode, resp.body)
         if decoded and type(data) == "table" and type(data.tag_name) == "string" then
             local version = string.match(data.tag_name, "^v(%d+%.%d+%.%d+)$")
-            if version then
+            if version and pinned_sha256(version) then
                 return version
+            elseif version then
+                print("Warning: no pinned SHA-256 for LuaRocks " .. version .. "; using " .. fallback_version .. ".")
+                return fallback_version
             end
         end
     end
@@ -66,7 +81,12 @@ end
 
 function luarocks.install(path)
     local version = release_version()
-    local archive = path .. "/luarocks.tar.gz"
+    local digest = pinned_sha256(version)
+    if not digest then
+        print("Warning: LuaRocks installation skipped: no pinned SHA-256 for " .. version .. ".")
+        return
+    end
+    local archive = path .. "/" .. archive_name
     local source = path .. "/luarocks-source"
     local prefix = path .. "/luarocks"
     local extract_started, bootstrap_started = false, false
@@ -86,6 +106,19 @@ function luarocks.install(path)
     local ok, err = false, download_err
     if download_err == nil then
         ok, err = pcall(function()
+            local verifier
+            if Utils.is_success_status(os.execute("command -v sha256sum >/dev/null 2>&1")) then
+                verifier = "sha256sum -c -"
+            elseif Utils.is_success_status(os.execute("command -v shasum >/dev/null 2>&1")) then
+                verifier = "shasum -a 256 -c -"
+            else
+                error("LuaRocks SHA-256 verification requires sha256sum or shasum")
+            end
+            -- Keep the install path out of the checksum file format. Only the fixed basename is checked.
+            local check = "cd " .. quote(path) .. " && printf '%s\\n' " ..
+                quote(digest .. "  " .. archive_name) .. " | " .. verifier
+            assert(Utils.is_success_status(os.execute(check)), "SHA-256 verification failed for LuaRocks " .. version)
+
             extract_started = true
             if has_archiver then
                 local extract_err = archiver.decompress(archive, source)

@@ -14,11 +14,15 @@ function lua_utils.get_lua_release_versions()
     if resp.status_code ~= 200 then
         error("Failed to fetch Lua versions: HTTP " .. tostring(resp.status_code))
     end
-    local result = {}
+    local result, seen = {}, {}
     for line in string.gmatch(resp.body or "", "[^\r\n]+") do
         local version, checksum = string.match(line, "^%s*([%d%.]+),(%x+)%s*$")
-        if version and #checksum == 64 then
-            table.insert(result, { version = version, checksum = checksum })
+        if version and #checksum == 64 and (version:match("^%d+%.%d+$") or version:match("^%d+%.%d+%.%d+$")) then
+            if seen[version] then
+                error("Duplicate SHA-256 entries for Lua " .. version)
+            end
+            seen[version] = true
+            table.insert(result, { version = version, checksum = checksum:lower() })
         end
     end
     if #result == 0 then

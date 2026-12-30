@@ -26,6 +26,7 @@ Compare Lua 5.4.7 and 5.3.6 in the same project, then run the example with your 
   - GNU Make
   - ANSI C compiler (gcc or clang)
   - readline development library (`libreadline-dev` on Debian/Ubuntu, `readline` via Homebrew on macOS)
+  - `sha256sum` or `shasum` for the optional LuaRocks installation
 - Windows (install via [MSYS2](https://www.msys2.org/))
   - GCC compiler
   - Make
@@ -125,14 +126,21 @@ mise use -g lua@5.4.7
 
 By default, the plugin will:
 
-1. Fetch the latest LuaRocks release from GitHub (fallback: 3.13.0, including Lua 5.5 support)
-2. Build and bootstrap LuaRocks into `<install-dir>/luarocks/`
-3. Add `luarocks` to `PATH` and configure `LUA_INIT` so that installed rocks are immediately available
+1. Look up the latest LuaRocks release on GitHub or the configured vfox mirror.
+   If the lookup fails or the plugin has no pinned SHA-256 for that release, it
+   warns and selects the pinned fallback, `3.13.0` (supports Lua 5.5).
+2. Download the source archive and verify its SHA-256 against the plugin's pin
+   **before extraction**. Mirrors must serve the same archive bytes as GitHub.
+3. Build and bootstrap LuaRocks into `<install-dir>/luarocks/`.
+4. Add `luarocks` to `PATH` and configure `LUA_INIT` so that installed rocks are
+   immediately available.
 
-Downloads use the runtime's HTTP library. vfox uses its native archive and file
-operations; mise uses a compatible `tar` extraction and file cleanup path. Temporary build
-artifacts are cleaned up after success or failure. If LuaRocks cannot be installed, the
-plugin prints a warning and keeps the Lua installation usable.
+If verification fails or neither `sha256sum` nor `shasum` is available, the plugin
+skips LuaRocks without extracting the archive or running its build scripts. Any
+LuaRocks installation failure produces a warning and leaves Lua usable.
+
+Both runtimes use their HTTP libraries and clean up temporary files after success
+or failure. vfox uses its native archive library; mise uses `tar`.
 
 With vfox, network timeouts can be configured using:
 

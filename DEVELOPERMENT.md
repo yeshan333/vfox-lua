@@ -41,6 +41,20 @@ through `pcall`, so its HTTP `try_get`/`try_download_file` APIs return errors di
 Optional LuaRocks extraction uses a quoted `tar` fallback on mise; vfox uses its
 native archive library. Both extract into a dedicated source directory.
 
+## Updating the LuaRocks checksum
+
+`archive_sha256` in `lib/luarocks.lua` pins the compressed GitHub tag archive, not
+an unpacked directory or a release asset. The [v3.13.0 archive](https://github.com/luarocks/luarocks/archive/refs/tags/v3.13.0.tar.gz)
+was checked against the [tag's commit](https://github.com/luarocks/luarocks/commit/3421bedc2ce2b64e79530bb97497531b014899a8).
+The release has no asset digest; the pin is the SHA-256 of the verified archive.
+
+Before adding or replacing a pin, resolve the upstream tag to a commit and compare
+the archive's paths, contents and executable bits with that commit's Git tree.
+Hash the exact `.tar.gz` with `sha256sum` or `shasum -a 256`. Do not take a digest
+from `latest` or a mirror. Keep `fallback_version` pinned and compatible with the
+Lua test matrix. Update and run `vfox plugin test --file tests/luarocks_integrity_test.lua .`
+to check that a failed verification stops both extraction and the build.
+
 ## Releasing the plugin
 
 After changes are merged, open **Actions → Plugin → Run workflow** on `main` and

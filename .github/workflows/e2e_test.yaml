@@ -28,7 +28,9 @@ jobs:
         lua_version: [5.5.0, 5.4.7, 5.3.6]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-vfox
 
@@ -98,7 +100,7 @@ jobs:
           fi
 
       - name: Setup MSYS2 (Windows)
-        uses: msys2/setup-msys2@v2
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         if: runner.os == 'Windows'
         with:
           msystem: MINGW64
@@ -134,41 +136,38 @@ jobs:
         lua_version: [5.4.7]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: install readline lib (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install libreadline-dev -y
 
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install: false
+          cache: false
       - name: install Lua with default LuaRocks integration via mise
         env:
           LUA_VERSION: ${{ matrix.lua_version }}
-          PLUGIN_REF: ${{ github.head_ref || github.sha }}
         run: |
-          curl https://mise.run | sh
-          export PATH="$HOME/.local/bin:$PATH"
-
-          # Pin the plugin to this PR's ref so mise tests the branch under review,
-          # not whatever is on the default branch.
-          PLUGIN_NAME="vfox-$(echo '${{ github.repository }}' | tr '/' '-')"
-          $HOME/.local/bin/mise plugins install --force "$PLUGIN_NAME" "https://github.com/${{ github.repository }}.git#${PLUGIN_REF}"
-
-          $HOME/.local/bin/mise use -g "vfox:${{ github.repository }}@$LUA_VERSION"
+          mise plugins link vfox-lua-ci "$GITHUB_WORKSPACE"
+          mise use -g "vfox-lua-ci@$LUA_VERSION"
 
           echo "=== Verify Lua ==="
-          $HOME/.local/bin/mise exec -- lua -v | grep $LUA_VERSION
+          mise exec -- lua -v | grep -F "$LUA_VERSION"
 
           echo "=== Verify LuaRocks ==="
-          $HOME/.local/bin/mise exec -- luarocks --version
-          $HOME/.local/bin/mise exec -- luarocks install luacheck
-          $HOME/.local/bin/mise exec -- luarocks list | grep luacheck
+          mise exec -- luarocks --version
+          mise exec -- luarocks install luacheck
+          mise exec -- luarocks list | grep luacheck
 
       - name: Lua installed through mise passes its Busted E2E specifications
         env:
           LUA_VERSION: ${{ matrix.lua_version }}
         run: |
-          export PATH="$HOME/.local/bin:$PATH"
           mise exec -- luarocks install busted
           mise exec -- busted --verbose spec/e2e
 
@@ -179,7 +178,9 @@ jobs:
         opt_out_value: ["0", "false"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-vfox
 
@@ -216,7 +217,9 @@ jobs:
   macos_tests:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-vfox
 
@@ -268,17 +271,17 @@ jobs:
             cc -dynamiclib -o /dev/null -Wl,-force_load,"$LUA_PREFIX/lib/liblua.a" -lm
           done
 
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install: false
+          cache: false
       - name: install Lua with default LuaRocks integration via mise
         env:
           LUA_VERSION: 5.4.7
-          PLUGIN_REF: ${{ github.head_ref || github.sha }}
         run: |
           set -euo pipefail
-          curl https://mise.run | sh
-          export PATH="$HOME/.local/bin:$PATH"
-          PLUGIN_NAME="vfox-$(echo '${{ github.repository }}' | tr '/' '-')"
-          mise plugins install --force "$PLUGIN_NAME" "https://github.com/${{ github.repository }}.git#${PLUGIN_REF}"
-          mise use -g "vfox:${{ github.repository }}@$LUA_VERSION"
+          mise plugins link vfox-lua-ci "$GITHUB_WORKSPACE"
+          mise use -g "vfox-lua-ci@$LUA_VERSION"
           mise exec -- lua -v | grep "$LUA_VERSION"
           mise exec -- luarocks --version
           mise exec -- luarocks install luacheck
@@ -292,7 +295,9 @@ jobs:
         lua_version: [5.5.0, 5.4.8, 5.3.6]
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-vfox
 
